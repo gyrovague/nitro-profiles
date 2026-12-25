@@ -34,7 +34,7 @@
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);
     font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-    padding:env(safe-area-inset-top) 0 40px;}
+    padding:env(safe-area-inset-top) 0 40px;overflow-x:hidden;}
   header{position:sticky;top:0;z-index:5;background:var(--bg);
     border-bottom:1px solid var(--line);padding:12px 16px}
   h1{margin:0;font-size:17px;font-weight:650;letter-spacing:.2px}
@@ -45,7 +45,7 @@
     padding:12px;margin-bottom:16px}
   .dot{width:10px;height:10px;border-radius:50%;background:var(--bad);flex:0 0 auto}
   .dot.on{background:var(--good)}
-  .status{flex:1;min-width:140px}
+  .status{flex:1;min-width:0}
   .status b{font-weight:600}
   .status small{display:block;color:var(--dim);font-size:12px}
   button{font:inherit;color:var(--ink);background:var(--panel2);
@@ -73,7 +73,7 @@
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
   label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
   label.f input,label.f select{font:inherit;color:var(--ink);background:var(--panel);
-    border:1px solid var(--line);border-radius:8px;padding:8px 9px}
+    border:1px solid var(--line);border-radius:8px;padding:8px 9px;width:100%;min-width:0}
   label.f.full{grid-column:1/-1}
   .editor .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
   details{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:0 14px}
@@ -90,6 +90,30 @@
   .toast.bad{border-color:var(--bad)} .toast.good{border-color:var(--good)}
   .hint{color:var(--dim);font-size:12.5px;margin:6px 2px 0}
   .warnline{color:var(--warn);font-size:12.5px;margin-top:8px}
+  .shot-main{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .shot-range{display:flex;align-items:baseline;gap:4px}
+  .shot-range b{font-size:34px;font-weight:700;color:var(--accent)}
+  .shot-range small{color:var(--dim);font-size:14px}
+  .shot-holds{display:flex;gap:18px;margin-left:auto}
+  .shot-hold{display:flex;flex-direction:column}
+  .shot-hold span{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+  .shot-hold b{font-size:20px;font-weight:650}
+  .shot-extra{color:var(--dim);font-size:12.5px;margin-top:10px}
+  .badge{display:inline-block;background:var(--accent);color:#06101d;font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px;vertical-align:middle;margin-left:6px;letter-spacing:.3px;text-transform:uppercase}
+  #pairCard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .pairmsg{color:var(--dim);font-size:13.5px;margin:6px 0 12px;line-height:1.4}
+  .pairrow{display:flex;gap:8px;margin-top:8px}
+  #pairInput{flex:1;min-width:0;font-size:20px;letter-spacing:2px;text-align:center}
+  .empty{color:var(--dim);font-size:13.5px;padding:14px 4px;line-height:1.5}
+  .row button:disabled{opacity:.5;cursor:default}
+  .shead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .shot-prof{color:var(--dim);font-size:12.5px;font-weight:600;text-align:right}
+  .logtools{display:flex;gap:8px;margin:2px 0 10px}
+  .settings{display:flex;gap:16px;flex-wrap:wrap;padding:4px 0 10px}
+  .settings label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--dim)}
+  .settings select{font-size:14px}
+  .setrow{padding:2px 0 10px}
+  .setsub{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin:8px 0 2px}
 </style>
 </head>
 <body>
@@ -107,6 +131,33 @@
     <button id="btnConnect" class="primary">Connect</button>
     <button id="btnPair" class="ghost" title="First-time pairing for a reset device">Pair…</button>
   </div>
+
+  <section id="pairCard" style="display:none">
+    <div class="shead"><h2>Confirm pairing</h2></div>
+    <p class="pairmsg">A number is showing on your rangefinder. Enter it here to confirm the device is in your hands.</p>
+    <div class="pairrow">
+      <input id="pairInput" inputmode="numeric" autocomplete="off" placeholder="PIN from rangefinder">
+      <button id="pairConfirm" class="primary">Confirm</button>
+    </div>
+    <div class="pairrow">
+      <button id="pairAgain" class="ghost sm">Show again</button>
+      <button id="pairSkip" class="ghost sm">Skip</button>
+    </div>
+  </section>
+
+  <section id="shotCard" style="display:none">
+    <div class="shead"><h2>Last laser range</h2><small id="shotProfile" class="shot-prof"></small></div>
+    <div class="card">
+      <div class="shot-main">
+        <div class="shot-range"><b id="shotRange">-</b><small id="shotRangeU"></small></div>
+        <div class="shot-holds">
+          <div class="shot-hold"><span>Elev</span><b id="shotElev">-</b></div>
+          <div class="shot-hold"><span>Wind</span><b id="shotWind">-</b></div>
+        </div>
+      </div>
+      <div class="shot-extra" id="shotExtra"></div>
+    </div>
+  </section>
 
   <section>
     <div class="shead">
@@ -128,7 +179,28 @@
 
   <section>
     <details>
+      <summary>Settings</summary>
+      <div class="setsub">Shot panel readout</div>
+      <div class="settings">
+        <label>Velocity<select id="setVel"><option value="fps">fps</option><option value="mps">m/s</option></select></label>
+        <label>Energy<select id="setEnergy"><option value="ftlb">ft&middot;lb</option><option value="J">joules</option></select></label>
+      </div>
+      <div class="setsub">Profile input units</div>
+      <div class="settings">
+        <label>Weight<select id="uWeight"><option value="gr">gr</option><option value="g">g</option></select></label>
+        <label>Diameter<select id="uDiameter"><option value="in">in</option><option value="mm">mm</option></select></label>
+        <label>Length<select id="uLength"><option value="in">in</option><option value="mm">mm</option></select></label>
+        <label>Muzzle velocity<select id="uMv"><option value="fps">fps</option><option value="m/s">m/s</option></select></label>
+        <label>Sight height<select id="uSight"><option value="in">in</option><option value="mm">mm</option></select></label>
+      </div>
+      <div class="setrow"><button id="btnForget" class="sm ghost">Forget paired device(s)</button></div>
+    </details>
+  </section>
+
+  <section>
+    <details>
       <summary>Log</summary>
+      <div class="logtools"><button id="btnCopyLog" class="sm ghost">Copy</button><button id="btnClearLog" class="sm ghost">Clear</button></div>
       <pre id="log"></pre>
     </details>
     <div class="hint">Unofficial tool. Verify solutions against another solver and on steel
@@ -200,12 +272,14 @@ function buildBP(p, c){
   return command(":BP," + fields.join(",") + ",");
 }
 function buildAV(){ var s=":AV,"; for(var k=0;k<12;k++) s+="00000,"; return command(s); }
+// Device-settings string the official app re-sends; values match the device's reported state.
+function buildBS(){ return command(":BS,2,1,1,2,1,3,0,2,"); }
 // ===CORE_END===
 
 // ---------- Bluetooth link (Web Bluetooth) ----------
 function Link(){
   this.dev=null; this.gatt=null; this.write=null; this.notify=null;
-  this.buf=""; this.waiters=[]; this.name=""; this.code=null;
+  this.buf=""; this.waiters=[]; this.name=""; this.code=null; this.keepalive=null; this.lastSent=null; this.deviceBS=null; this.manualDisconnect=false; this.lastShotAt=0;
 }
 Link.prototype.onData = function(ev){
   var v = ev.target.value, s="";
@@ -217,7 +291,9 @@ Link.prototype.onData = function(ev){
     var c = line.lastIndexOf(":"); if (c < 0) continue;
     var msg = line.slice(c);
     if (msg === ":A+") continue;                 // heartbeat
-    log("< " + msg);
+    if (msg.indexOf(":BS,")===0){ var bsp=msg.split(","); this.deviceBS=bsp.slice(1,bsp.length-1).join(","); }
+    if (msg.indexOf(":SL,")===0){ this.lastShotAt=Date.now(); var slp=msg.split(","); if(slp.length>=8) showShot(slp.slice(1,8)); }
+    if (msg !== ":AK") log("< " + msg);          // acks are reported via sendAcked; skip the spam
     var kept = [];
     for (var w=0; w<this.waiters.length; w++){
       if (this.waiters[w].test(msg)) this.waiters[w].resolve(msg);
@@ -247,12 +323,21 @@ Link.prototype.sendAcked = async function(text, label){
   await ack;
   log("  " + label + ": acknowledged");
 };
-Link.prototype.connect = async function(){
-  this.dev = await navigator.bluetooth.requestDevice({
-    filters:[{namePrefix:"NITRO-"},{namePrefix:"BC"},{namePrefix:"BoneCollector"}],
-    optionalServices:[SERVICE]
-  });
+Link.prototype.findKnownDevice = async function(){
+  if (!navigator.bluetooth.getDevices) return null;    // not all browsers expose this
+  try{
+    var devs = await navigator.bluetooth.getDevices(), named=null;
+    for (var i=0;i<devs.length;i++){
+      if (pairedStore[devs[i].id]) return devs[i];                                    // prefer a paired one
+      if (!named && /^(NITRO-|BC|BoneCollector)/.test(devs[i].name||"")) named=devs[i];
+    }
+    return named;
+  }catch(e){ return null; }
+};
+Link.prototype.attach = async function(dev){
+  this.dev = dev;
   this.name = this.dev.name || "";
+  this.deviceBS=null;                 // forget last session's settings; wait for this device to report its own
   this.code = createUnlockCode(this.name);
   var self = this;
   this.dev.addEventListener("gattserverdisconnected", function(){ onDisconnect(); });
@@ -262,6 +347,18 @@ Link.prototype.connect = async function(){
   this.notify = await svc.getCharacteristic(NOTIFY);
   await this.notify.startNotifications();
   this.notify.addEventListener("characteristicvaluechanged", function(e){ self.onData(e); });
+};
+Link.prototype.connect = async function(){
+  var known = await this.findKnownDevice();
+  if (known){
+    try{ log("Reconnecting to "+(known.name||"saved rangefinder")); await this.attach(known); return; }
+    catch(e){ log("Saved device not reachable ("+e.message+") \u2014 pick manually"); }
+  }
+  var dev = await navigator.bluetooth.requestDevice({
+    filters:[{namePrefix:"NITRO-"},{namePrefix:"BC"},{namePrefix:"BoneCollector"}],
+    optionalServices:[SERVICE]
+  });
+  await this.attach(dev);
 };
 Link.prototype.unlockAndQuery = async function(){
   await this.send(command(":DU," + this.code + ","));
@@ -277,22 +374,54 @@ Link.prototype.pair = async function(pin){
   await ack;
 };
 Link.prototype.sendProfile = async function(p, c){
-  await this.sendAcked(buildBP(p,c), "Profile");
-  await this.sendAcked(buildAV(),   "Velocity table");
+  this.stopKeepalive();
+  try {
+    await this.sendAcked(buildBP(p,c), "Profile");
+    await this.sendAcked(buildAV(),   "Velocity table");
+    this.lastSent = {p:p, c:c};
+  } finally {
+    if (this.gatt && this.gatt.connected) this.startKeepalive();
+  }
 };
-Link.prototype.disconnect = function(){ try{ this.gatt && this.gatt.disconnect(); }catch(e){} };
+Link.prototype.disconnect = function(){ this.manualDisconnect=true; this.stopKeepalive(); try{ this.gatt && this.gatt.disconnect(); }catch(e){} };
+Link.prototype.startKeepalive = function(){
+  var self=this; this.stopKeepalive();
+  this.keepalive=setInterval(function(){
+    if(!(self.write && self.gatt && self.gatt.connected)) return;
+    if(!self.deviceBS) return;                 // wait for the device's real settings; never push a hardcoded default
+    if(self.lastShotAt && Date.now()-self.lastShotAt < 5000) return;   // let a fresh range stay on the device screen (Fire already reset its timer)
+    var bs = command(":BS,"+self.deviceBS+",2,");  // echo the device's own settings verbatim
+    self.write.writeValueWithResponse(new TextEncoder().encode(bs)).catch(function(e){ log("keepalive write FAILED: "+(e&&e.message)); });
+  },5000);
+};
+Link.prototype.stopKeepalive = function(){ if(this.keepalive){ clearInterval(this.keepalive); this.keepalive=null; } };
 
 // ---------- State ----------
 var link = new Link();
+var pairedStore = load("nitro_paired", {});
+function isPaired(dev){ return !!(dev && dev.id && pairedStore[dev.id]); }
+function markPaired(id){ if(!id) return; pairedStore[id]=true; try{ localStorage.setItem("nitro_paired", JSON.stringify(pairedStore)); }catch(e){} }
 var FIELDS = [
   ["label","Name","text"],["drag","Drag model","select:G1,G7"],
-  ["bc","BC","num"],["weight","Bullet weight (gr)","num"],
-  ["diameter","Diameter (in)","num"],["length","Length (in)","num"],
-  ["mv","Muzzle velocity (fps)","num"],
+  ["bc","BC","num"],["weight","Bullet weight","num"],
+  ["diameter","Diameter","num"],["length","Length","num"],
+  ["mv","Muzzle velocity","num"],
   ["zero","Zero range","num"],["zeroUnit","Zero unit","select:m,yd"],
-  ["sight","Sight height (in)","num"],
+  ["sight","Sight height","num"],
   ["twist","Twist (1-in-X in)","num"],["twistDir","Twist dir","select:right,left"]
 ];
+// profile input-unit conversions: profiles are STORED in device-native units; these convert only for editor display/entry
+var UCONV = {
+  weight:   {base:"gr",  alt:"g",   f:0.06479891, pb:1, pa:2},
+  diameter: {base:"in",  alt:"mm",  f:25.4,       pb:3, pa:3},
+  length:   {base:"in",  alt:"mm",  f:25.4,       pb:3, pa:2},
+  mv:       {base:"fps", alt:"m/s", f:0.3048,     pb:0, pa:1},
+  sight:    {base:"in",  alt:"mm",  f:25.4,       pb:2, pa:1}
+};
+function uFmt(v,pr){ if(!isFinite(v)) return ""; var s=v.toFixed(pr); return s.indexOf(".")>=0 ? s.replace(/0+$/,"").replace(/\.$/,"") : s; }
+function uUnit(key){ var u=UCONV[key]; return (store.inputUnits[key]||u.base); }
+function uDisp(key,canon){ var u=UCONV[key], alt=uUnit(key)===u.alt; return uFmt(alt?canon*u.f:canon, alt?u.pa:u.pb); }
+function uStore(key,disp){ var u=UCONV[key]; return uUnit(key)===u.alt ? disp/u.f : disp; }
 var COND = [
   ["tempC","Temperature (°C)"],["presshPa","Pressure (hPa)"],["humidity","Humidity (%)"],
   ["windMps","Wind (m/s)"],["windDir","Wind dir (°)"],["azimuth","Azimuth (°)"],
@@ -306,24 +435,31 @@ function blankProfile(){
 var store = {
   profiles: load("nitro_profiles", [blankProfile()]),
   cond: load("nitro_cond", {tempC:15,presshPa:1013,humidity:50,windMps:0,windDir:0,azimuth:0,latitude:-34}),
-  selId: null, editId: null
+  units: load("nitro_units", {vel:"fps", energy:"ftlb"}),
+  inputUnits: load("nitro_inunits", {weight:"gr",diameter:"in",length:"in",mv:"fps",sight:"in"}),
+  activeId: load("nitro_active", null), selId: null, editId: null
 };
 function load(key, dflt){ try{ return JSON.parse(localStorage.getItem(key)) || dflt; }catch(e){ return dflt; } }
 function save(){ try{
   localStorage.setItem("nitro_profiles", JSON.stringify(store.profiles));
   localStorage.setItem("nitro_cond", JSON.stringify(store.cond));
+  localStorage.setItem("nitro_active", JSON.stringify(store.activeId));
+  localStorage.setItem("nitro_units", JSON.stringify(store.units));
+  localStorage.setItem("nitro_inunits", JSON.stringify(store.inputUnits));
 }catch(e){} }
 
 // ---------- UI ----------
 var $ = function(id){ return document.getElementById(id); };
-function log(s){ var el=$("log"); el.textContent += s + "\n"; el.scrollTop = el.scrollHeight; }
+var logT0 = Date.now();
+function log(s){ var el=$("log"); var t=((Date.now()-logT0)/1000).toFixed(1); el.textContent += "+"+t+"s  "+s+"\n"; el.scrollTop = el.scrollHeight; }
 function toast(msg, kind){
   var t=$("toast"); t.textContent=msg; t.className="toast show "+(kind||"");
   clearTimeout(toast._t); toast._t=setTimeout(function(){ t.className="toast"; }, 2600);
 }
 function specLine(p){
-  return [p.drag, "BC "+p.bc, p.weight+"gr", p.diameter+'"',
-    p.mv+"fps", "zero "+p.zero+p.zeroUnit, "1:"+p.twist].join("  ·  ");
+  return [p.drag, "BC "+p.bc, uDisp("weight",p.weight)+uUnit("weight"),
+    uDisp("diameter",p.diameter)+(uUnit("diameter")==="mm"?"mm":'"'),
+    uDisp("mv",p.mv)+uUnit("mv"), "zero "+p.zero+p.zeroUnit, "1:"+p.twist].join("  ·  ");
 }
 function warnProfile(p){
   var vol = Math.PI/4 * p.diameter*p.diameter * p.length;
@@ -335,25 +471,34 @@ function warnProfile(p){
 }
 function renderList(){
   var host=$("plist"); host.innerHTML="";
+  if (!store.profiles.length){ host.innerHTML='<div class="empty">No profiles yet. Tap "+ Add" to create one; the first one becomes active automatically.</div>'; return; }
   store.profiles.forEach(function(p){
     var card=document.createElement("div");
-    card.className="card"+(p.id===store.selId?" sel":"");
+    var isActive = p.id===(activeProfile()?activeProfile().id:null);
+    card.className="card"+(isActive?" sel":"");
     card.innerHTML =
       '<div class="meta"><div class="nm"></div><div class="spec"></div></div>'+
       '<div class="row">'+
-        '<button class="sm good" data-a="send">Send</button>'+
+        (isActive ? '<button class="sm good" data-a="use" disabled>Active</button>'
+                  : '<button class="sm good" data-a="use">Set active</button>')+
         '<button class="sm" data-a="edit">Edit</button>'+
         '<button class="sm ghost" data-a="del">✕</button>'+
       '</div>';
-    card.querySelector(".nm").textContent = p.label;
+    var nm=card.querySelector(".nm"); nm.textContent = p.label;
+    if (isActive) nm.insertAdjacentHTML("beforeend", ' <span class="badge">active</span>');
     card.querySelector(".spec").textContent = specLine(p);
-    card.querySelector('[data-a=send]').onclick = function(){ store.selId=p.id; doSend(p); };
+    var useBtn=card.querySelector('[data-a=use]');
+    if (useBtn && !isActive) useBtn.onclick = function(){ activateProfile(p); };
     card.querySelector('[data-a=edit]').onclick = function(){ store.editId=(store.editId===p.id?null:p.id); render(); };
     card.querySelector('[data-a=del]').onclick = function(){
       if (!confirm("Delete \""+p.label+"\"?")) return;
+      var delActive = (activeProfile() && activeProfile().id===p.id);   // was this the one on the device?
       store.profiles = store.profiles.filter(function(x){ return x.id!==p.id; });
       if (store.editId===p.id) store.editId=null;
+      if (store.activeId===p.id) store.activeId=null;
+      ensureActive();                 // promote the first remaining profile, or leave none if list is now empty
       save(); render();
+      if (delActive && store.activeId && link.gatt && link.gatt.connected) sendActive();
     };
     host.appendChild(card);
   });
@@ -376,16 +521,19 @@ function renderEditor(){
       });
     } else {
       ctl=document.createElement("input");
-      ctl.type = type==="num" ? "text" : "text";
+      ctl.type = "text";
       ctl.inputMode = type==="num" ? "decimal" : "text";
-      ctl.value = p[key];
+      ctl.value = (type==="num" && UCONV[key]) ? uDisp(key,p[key]) : p[key];
     }
     ctl.oninput=function(){
-      p[key] = type==="num" ? parseFloat(ctl.value||"0") : ctl.value;
-      if (type==="num" && isNaN(p[key])) p[key]=0;
-      renderWarn(); renderList(); save();
+      if (type==="num"){
+        var raw=parseFloat(ctl.value||"0"); if(isNaN(raw)) raw=0;
+        p[key] = UCONV[key] ? uStore(key,raw) : raw;
+      } else { p[key]=ctl.value; }
+      renderWarn(); renderList(); save(); maybeResync(p);
     };
-    wrap.appendChild(document.createTextNode(lab)); wrap.appendChild(ctl);
+    var labText = (type==="num" && UCONV[key]) ? (lab+" ("+uUnit(key)+")") : lab;
+    wrap.appendChild(document.createTextNode(labText)); wrap.appendChild(ctl);
     grid.appendChild(wrap);
   });
   form.appendChild(grid);
@@ -394,10 +542,10 @@ function renderEditor(){
   var act=document.createElement("div"); act.className="actions";
   act.innerHTML='<button type="button" class="ghost" data-a="dup">Duplicate</button>'+
     '<button type="button" class="primary" data-a="done">Done</button>';
-  act.querySelector('[data-a=done]').onclick=function(){ store.editId=null; render(); };
+  act.querySelector('[data-a=done]').onclick=function(){ var ed=store.profiles.filter(function(x){ return x.id===store.editId; })[0]; store.editId=null; render(); if(ed) maybeResync(ed); };
   act.querySelector('[data-a=dup]').onclick=function(){
     var copy=JSON.parse(JSON.stringify(p)); copy.id=Date.now()+""; copy.label=p.label+" copy";
-    store.profiles.push(copy); store.editId=copy.id; save(); render();
+    store.profiles.push(copy); store.editId=copy.id; ensureActive(); save(); render();
   };
   form.appendChild(act);
   form.onsubmit=function(e){ e.preventDefault(); };
@@ -421,6 +569,27 @@ function renderCond(){
 }
 function render(){ renderList(); renderEditor(); }
 
+var lastShotF=null;
+function refreshShot(){ if(lastShotF) showShot(lastShotF); }
+function showShot(f){
+  lastShotF=f;
+  var range=parseFloat(f[0]), hu=f[1]==="1"?"MIL":(f[1]==="2"?"MOA":""),
+      elev=parseFloat(f[2]), wind=parseFloat(f[3]), tof=parseFloat(f[4]),
+      energy=parseFloat(f[5]), vel=parseFloat(f[6]);
+  var ru=(link.deviceBS && link.deviceBS.split(",")[3]==="2")?"m":"yd";
+  function hold(x,pos,neg){ return isFinite(x)?(x>=0?pos:neg)+" "+Math.abs(x).toFixed(1)+" "+hu:"-"; }
+  var rangeDisp=(ru==="m"&&isFinite(range))?range*0.9144:range;   // :SL range is always yards; convert for a meters display
+  $("shotRange").textContent=isFinite(rangeDisp)?rangeDisp.toFixed(1):"-";
+  $("shotRangeU").textContent=ru;
+  $("shotElev").textContent=hold(-elev,"U","D");   // device uses up-positive (raw is negated)
+  $("shotWind").textContent=hold(-wind,"R","L");   // L/R same convention - unverified until there is wind
+  $("shotProfile").textContent=activeProfile()?activeProfile().label:"";
+  var velMps=store.units.vel==="mps", velDisp=velMps?vel*0.3048:vel, velLab=velMps?"m/s":"fps";
+  var enJ=store.units.energy==="J", enDisp=enJ?energy*1.35582:energy, enLab=enJ?"J":"ft\u00b7lb";
+  $("shotExtra").textContent="TOF "+(isFinite(tof)?tof.toFixed(2):"-")+" s   \u00b7   "+(isFinite(velDisp)?Math.round(velDisp):"-")+" "+velLab+"   \u00b7   "+(isFinite(enDisp)?Math.round(enDisp):"-")+" "+enLab;
+  $("shotCard").style.display="";
+}
+
 // ---------- Actions ----------
 function setConn(on){
   $("dot").className = "dot"+(on?" on":"");
@@ -434,41 +603,91 @@ function setConn(on){
     $("connInfo").textContent = "Press Fire on the rangefinder, then Connect";
   }
 }
-function onDisconnect(){ setConn(false); toast("Rangefinder disconnected"); }
+function onDisconnect(){ link.stopKeepalive(); if(pairResolve){ endPairing(false); } var manual=link.manualDisconnect; link.manualDisconnect=false; log(manual ? "** disconnected (by you) **" : "** disconnected -- link lost **"); setConn(false); toast(manual ? "Disconnected" : "Connection lost"); }
 
 $("btnConnect").onclick = async function(){
   if (link.gatt && link.gatt.connected){ link.disconnect(); return; }
   if (!navigator.bluetooth){ toast("This browser has no Web Bluetooth. Use Chrome (Android) or Bluefy (iOS).","bad"); return; }
   try{
-    toast("Select your rangefinder…");
+    toast("Connecting\u2026");
     await link.connect();
+    logT0 = Date.now();
     log("Connected to "+link.name+"  (code "+link.code+")");
     await link.unlockAndQuery();                 // verifies the derived code works
     setConn(true); toast("Connected & unlocked","good");
+    link.startKeepalive();                               // hold the link right away
+    if (link.dev && !isPaired(link.dev)){ log("New rangefinder \u2014 confirm pairing"); link.stopKeepalive(); await startPairing(); if (link.gatt && link.gatt.connected) link.startKeepalive(); }
+    sendActive();
   }catch(e){
     log("! "+e.message);
     toast(e.message==="timeout" ? "No reply — is it paired? Try Pair…" : "Connect failed: "+e.message, "bad");
     link.disconnect();
   }
 };
+var pairPin=null, pairResolve=null;
+function startPairing(){
+  return new Promise(function(resolve){
+    pairResolve=resolve;
+    pairPin = Math.floor(Math.random()*90)+10;        // app picks it; only the rangefinder reveals it
+    $("pairInput").value="";
+    $("pairCard").style.display="";
+    try{ $("pairInput").focus(); }catch(e){}
+    link.pair(pairPin).then(function(){ log("Pairing: a PIN is shown on the rangefinder"); })
+      .catch(function(e){ log("! pair: "+e.message); });
+  });
+}
+function endPairing(ok){
+  $("pairCard").style.display="none";
+  if (ok && link.dev) markPaired(link.dev.id);
+  var r=pairResolve; pairResolve=null; pairPin=null;
+  if (r) r(!!ok);
+}
+$("pairConfirm").onclick=function(){
+  var v=($("pairInput").value||"").trim();
+  if (pairPin!=null && v===String(pairPin)){ log("Paired (confirmed)"); toast("Paired \u2713","good"); endPairing(true); }
+  else { toast("That doesn't match the rangefinder \u2014 try Show again","bad"); }
+};
+$("pairAgain").onclick=function(){ if(pairPin!=null) link.pair(pairPin).catch(function(e){ log("! pair: "+e.message); }); };
+$("pairSkip").onclick=function(){ log("Pairing skipped"); endPairing(false); };
+
 $("btnPair").onclick = async function(){
   if (!(link.gatt && link.gatt.connected)){ toast("Connect first","bad"); return; }
-  var pin = prompt("First-time pairing.\nEnter the PIN shown on the rangefinder:");
-  if (pin===null) return;
-  pin = pin.trim();
-  if (!/^\d+$/.test(pin)){ toast("PIN must be digits","bad"); return; }
-  try{
-    await link.pair(pin);
-    log("Paired (PIN "+pin+")");
-    toast("Paired","good");
-    setConn(true);
-  }catch(e){ log("! pair: "+e.message); toast("Pairing not acknowledged — check the PIN","bad"); }
+  link.stopKeepalive();
+  await startPairing();
+  if (link.gatt && link.gatt.connected) link.startKeepalive();
 };
-async function doSend(p){
-  renderList();
-  if (!(link.gatt && link.gatt.connected)){ toast("Connect first","bad"); return; }
+function activeProfile(){ return store.profiles.filter(function(x){ return x.id===store.activeId; })[0] || store.profiles[0]; }
+
+function ensureActive(){
+  if (store.activeId && !store.profiles.some(function(x){ return x.id===store.activeId; })) store.activeId=null;
+  if (!store.activeId && store.profiles.length) store.activeId=store.profiles[0].id;   // first profile adopts active
+}
+
+var resyncTimer=null, resyncing=false;
+function maybeResync(p){
+  if (!(p && p.id===store.activeId && link.gatt && link.gatt.connected)) return;
+  clearTimeout(resyncTimer);
+  resyncTimer=setTimeout(function(){
+    if (resyncing){ maybeResync(p); return; }         // a send is in flight -- retry shortly
+    resyncing=true;
+    log("Re-syncing \""+p.label+"\" (edited)");
+    link.sendProfile(p, store.cond).then(
+      function(){ toast("Re-synced \""+p.label+"\"","good"); },
+      function(e){ log("! resync: "+e.message); }
+    ).then(function(){ resyncing=false; });
+  }, 700);
+}
+
+function activateProfile(p){
+  store.activeId = p.id; save(); renderList();
+  if (link.gatt && link.gatt.connected) sendActive();
+}
+
+async function sendActive(){
+  var p = activeProfile();
+  if (!p){ link.startKeepalive(); return; }
   var w = warnProfile(p);
-  if (w && !confirm("Heads up: "+w+"\n\nSend anyway?")) return;
+  if (w && !confirm("Heads up: "+w+"\n\nSend anyway?")){ link.startKeepalive(); return; }
   try{
     log("Sending \""+p.label+"\"");
     await link.sendProfile(p, store.cond);
@@ -476,19 +695,54 @@ async function doSend(p){
   }catch(e){ log("! send: "+e.message); toast("Send failed: "+e.message,"bad"); }
 }
 $("btnAdd").onclick = function(){
-  var p=blankProfile(); store.profiles.push(p); store.editId=p.id; save(); render();
+  var p=blankProfile(); store.profiles.push(p); store.editId=p.id; ensureActive(); save(); render();
   window.scrollTo(0, document.body.scrollHeight);
 };
 
-renderCond(); render(); setConn(false);
+function legacyCopy(txt){
+  try{ var ta=document.createElement("textarea"); ta.value=txt; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.focus(); ta.select(); var ok=document.execCommand("copy"); document.body.removeChild(ta); return ok; }catch(e){ return false; }
+}
+$("btnCopyLog").onclick=function(){
+  var txt=$("log").textContent||"";
+  var done=function(){ toast("Log copied","good"); }, fail=function(){ toast("Copy failed \u2014 select manually","bad"); };
+  if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done, function(){ legacyCopy(txt)?done():fail(); }); }
+  else { legacyCopy(txt)?done():fail(); }
+};
+$("btnClearLog").onclick=function(){ $("log").textContent=""; logT0=Date.now(); };
+function initSettings(){
+  $("setVel").value=store.units.vel; $("setEnergy").value=store.units.energy;
+  $("setVel").onchange=function(){ store.units.vel=$("setVel").value; save(); refreshShot(); };
+  $("setEnergy").onchange=function(){ store.units.energy=$("setEnergy").value; save(); refreshShot(); };
+  [["uWeight","weight"],["uDiameter","diameter"],["uLength","length"],["uMv","mv"],["uSight","sight"]].forEach(function(m){
+    $(m[0]).value=store.inputUnits[m[1]];
+    $(m[0]).onchange=function(){ store.inputUnits[m[1]]=$(m[0]).value; save(); render(); };
+  });
+  $("btnForget").onclick=async function(){
+    if (!confirm("Forget paired rangefinder(s)? You'll be asked to confirm pairing again on the next connect.")) return;
+    pairedStore={}; try{ localStorage.removeItem("nitro_paired"); }catch(e){}
+    try{
+      if (navigator.bluetooth && navigator.bluetooth.getDevices){
+        var devs=await navigator.bluetooth.getDevices();
+        for (var i=0;i<devs.length;i++){
+          if (link.dev && devs[i].id===link.dev.id) continue;      // keep the active session connected
+          if (devs[i].forget){ try{ await devs[i].forget(); }catch(e){} }
+        }
+      }
+    }catch(e){}
+    log("Forgot paired device(s)");
+    toast("Paired devices cleared","good");
+  };
+}
+initSettings(); ensureActive(); renderCond(); render(); setConn(false);
 if (!navigator.bluetooth) $("connInfo").textContent =
   "No Web Bluetooth here — open in Chrome (Android) or Bluefy (iOS).";
 
-// Offline/app-shell (works over https; registration simply no-ops on file://)
+// Service worker disabled during development so edits show on a plain refresh.
+// For the public build, restore registration of sw.js to get offline/app-shell caching.
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function(){
-    navigator.serviceWorker.register("sw.js").catch(function(){});
-  });
+  navigator.serviceWorker.getRegistrations().then(function(rs){
+    rs.forEach(function(r){ r.unregister(); });
+  }).catch(function(){});
 }
 </script>
 </body>
