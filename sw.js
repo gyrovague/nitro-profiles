@@ -1,6 +1,6 @@
 /* Nitro Profiles service worker — app-shell cache for offline use.
    Bump CACHE when you change any cached file. */
-const CACHE = "nitro-v5";
+const CACHE = "nitro-v6";
 const ASSETS = [
   "./",
   "./index.html",

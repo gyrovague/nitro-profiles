@@ -193,6 +193,7 @@
         <label>Muzzle velocity<select id="uMv"><option value="fps">fps</option><option value="m/s">m/s</option></select></label>
         <label>Sight height<select id="uSight"><option value="in">in</option><option value="mm">mm</option></select></label>
       </div>
+      <div class="setrow"><button id="btnExport" class="sm ghost">Export profiles</button><button id="btnImport" class="sm ghost">Import profiles</button><input id="importFile" type="file" accept="application/json,.json" style="display:none"></div>
       <div class="setrow"><button id="btnForget" class="sm ghost">Forget paired device(s)</button></div>
     </details>
   </section>
@@ -709,8 +710,42 @@ $("btnCopyLog").onclick=function(){
   else { legacyCopy(txt)?done():fail(); }
 };
 $("btnClearLog").onclick=function(){ $("log").textContent=""; logT0=Date.now(); };
+function exportData(){
+  var data={ app:"nitro-profiles", version:1, exported:new Date().toISOString(),
+    profiles:store.profiles, cond:store.cond, units:store.units, inputUnits:store.inputUnits };
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  var url=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=url; a.download="nitro-profiles-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); },1000);
+  var n=store.profiles.length; toast("Exported "+n+" profile"+(n===1?"":"s"),"good");
+}
+function importData(file){
+  var r=new FileReader();
+  r.onload=function(){
+    var data; try{ data=JSON.parse(r.result); }catch(e){ toast("Not a valid JSON file","bad"); return; }
+    var incoming = data && data.profiles;
+    if (!incoming || !incoming.length){ toast("No profiles found in that file","bad"); return; }
+    if (!confirm("Import "+incoming.length+" profile"+(incoming.length===1?"":"s")+" from this file?\n\nThey are added to your current list, and your conditions and unit settings are restored from the file.")) return;
+    incoming.forEach(function(ip,i){
+      var np=blankProfile();
+      for (var k in ip){ if (Object.prototype.hasOwnProperty.call(ip,k)) np[k]=ip[k]; }   // sanitise onto the template
+      np.id=(Date.now()+i)+"";                                                              // fresh id, no collisions
+      store.profiles.push(np);
+    });
+    if (data.cond) store.cond=data.cond;
+    if (data.units) store.units=data.units;
+    if (data.inputUnits) store.inputUnits=data.inputUnits;
+    ensureActive(); save(); initSettings(); render();
+    toast("Imported "+incoming.length+" profile"+(incoming.length===1?"":"s"),"good");
+  };
+  r.readAsText(file);
+}
 function initSettings(){
   $("setVel").value=store.units.vel; $("setEnergy").value=store.units.energy;
+  $("btnExport").onclick=exportData;
+  $("btnImport").onclick=function(){ $("importFile").click(); };
+  $("importFile").onchange=function(){ if(this.files&&this.files[0]) importData(this.files[0]); this.value=""; };
   $("setVel").onchange=function(){ store.units.vel=$("setVel").value; save(); refreshShot(); };
   $("setEnergy").onchange=function(){ store.units.energy=$("setEnergy").value; save(); refreshShot(); };
   [["uWeight","weight"],["uDiameter","diameter"],["uLength","length"],["uMv","mv"],["uSight","sight"]].forEach(function(m){
