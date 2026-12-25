@@ -598,7 +598,7 @@ function setConn(on){
   $("btnPair").disabled = !on;
   if (on){
     $("connName").textContent = link.name;
-    $("connInfo").textContent = "Unlocked · code " + link.code;
+    $("connInfo").textContent = "Unlocked";
   } else {
     $("connName").textContent = "Not connected";
     $("connInfo").textContent = "Press Fire on the rangefinder, then Connect";
