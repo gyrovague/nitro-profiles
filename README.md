@@ -110,7 +110,7 @@ uses. Set the right one active before you shoot.
 **Now:** independent profile list with editable fields and metric/imperial input; a
 single *active* profile that syncs on connect and re-syncs after edits; auto-reconnect
 to a known device; first-time PIN pairing with remembered devices; a live range panel
-showing the device's firing solution; configurable readout units; JSON profile export/import. The rangefinder does
+showing the device's firing solution; configurable readout units. The rangefinder does
 its own onboard solution from what you send.
 
 **Later ideas:** full iOS install (depends on Web Bluetooth reaching Safari; for now
