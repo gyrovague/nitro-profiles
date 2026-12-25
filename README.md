@@ -14,36 +14,42 @@ there is no shared list for anything to scramble.
 > with hardware you own. Always verify firing solutions against another solver and
 > confirm on paper or steel before trusting them in the field.
 
-## What it runs on
+## Try it
 
-One HTML file, no build step, no native app:
+Open **https://gyrovague.github.io/nitro-profiles/** on your phone — that's the whole app:
 
-- **Android** — open it in **Chrome** (Web Bluetooth is built in).
-- **iPhone / iPad** — open it in **Bluefy** (a Web Bluetooth browser; Safari does
-  not support Web Bluetooth).
+- **Android** — in **Chrome** (Web Bluetooth is built in).
+- **iPhone / iPad** — in **Bluefy** (a Web Bluetooth browser; Safari does not
+  support Web Bluetooth).
 
-Web Bluetooth needs a secure origin, so host it over HTTPS (see below) rather than
-opening the file directly.
+Everything below is only if you want to run your own copy.
 
-## Deploy in two minutes (GitHub Pages)
+## Run your own copy
 
-1. Put these files in a repository:
-   `index.html`, `manifest.webmanifest`, `sw.js`, and the four PNG icons.
-2. **Settings → Pages →** deploy from your default branch, root.
-3. Open the resulting `https://<you>.github.io/<repo>/` URL on your phone
-   (Chrome on Android, Bluefy on iOS).
+Fork it, or drop these files on any static HTTPS host:
+`index.html`, `manifest.webmanifest`, `sw.js`, and the four PNG icons. Web Bluetooth
+needs a secure origin, so it must be HTTPS — opening the file directly won't work.
 
-Any static HTTPS host works just as well.
+**GitHub Pages:** **Settings → Pages →** deploy from your default branch, root,
+then open the `https://<you>.github.io/<repo>/` URL on your phone.
+
+**Quick local test (no deploy):** serve the folder and put a throwaway HTTPS tunnel in
+front of it —
+
+```sh
+python3 -m http.server 8000
+cloudflared tunnel --url http://localhost:8000
+```
+
+— then open the `https://….trycloudflare.com` URL it prints, in Bluefy or Chrome.
+Handy for trying a change on the phone without publishing anything.
 
 ### Install / offline
 
-The app includes a web manifest and an app-shell service worker, but the service
-worker is **disabled by default** in this build — so there is no install or offline
-caching yet. To turn on full installability and offline use when you deploy,
-re-enable the service-worker registration near the bottom of `index.html`. On
-**Android Chrome** you'll then get an "Add to Home screen" prompt; on **iOS** the app
-has to live in **Bluefy** (for Web Bluetooth), so add a Bluefy bookmark rather than a
-Safari home-screen icon.
+An app-shell service worker caches the app for offline use and makes it installable.
+On **Android Chrome** you'll get an "Add to Home screen" prompt and it runs
+full-screen offline. On **iOS** the app has to live in **Bluefy** (for Web Bluetooth),
+so add a Bluefy bookmark rather than a Safari home-screen icon.
 
 ## Using it
 
@@ -107,10 +113,9 @@ to a known device; first-time PIN pairing with remembered devices; a live range 
 showing the device's firing solution; configurable readout units. The rangefinder does
 its own onboard solution from what you send.
 
-**Later ideas:** optional full install / offline (the service worker is present but off
-by default; iOS install also depends on Web Bluetooth reaching Safari); profile
-import/export (JSON); an in-app solver and range cards; support for more AB Ultralite
-Bushnell devices.
+**Later ideas:** full iOS install (depends on Web Bluetooth reaching Safari; for now
+iOS runs in Bluefy); profile import/export (JSON); an in-app solver and range cards;
+support for more AB Ultralite Bushnell devices.
 
 A companion command-line tool (`nitro_sync.py`, Python + [bleak]) does the same from
 a desktop and is handy for testing.

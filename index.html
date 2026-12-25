@@ -740,9 +740,9 @@ if (!navigator.bluetooth) $("connInfo").textContent =
 // Service worker disabled during development so edits show on a plain refresh.
 // For the public build, restore registration of sw.js to get offline/app-shell caching.
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.getRegistrations().then(function(rs){
-    rs.forEach(function(r){ r.unregister(); });
-  }).catch(function(){});
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("./sw.js").catch(function(){});
+  });
 }
 </script>
 </body>
