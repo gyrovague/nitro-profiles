@@ -35,27 +35,50 @@ opening the file directly.
 
 Any static HTTPS host works just as well.
 
-### Install to the home screen
+### Install / offline
 
-On **Android Chrome** you'll get an "Add to Home screen" / install prompt — it
-runs full-screen and works offline (an app-shell service worker caches it). On
-**iOS** the app has to live in **Bluefy** because of the Web Bluetooth requirement,
-so add a Bluefy bookmark rather than a Safari home-screen icon.
+The app includes a web manifest and an app-shell service worker, but the service
+worker is **disabled by default** in this build — so there is no install or offline
+caching yet. To turn on full installability and offline use when you deploy,
+re-enable the service-worker registration near the bottom of `index.html`. On
+**Android Chrome** you'll then get an "Add to Home screen" prompt; on **iOS** the app
+has to live in **Bluefy** (for Web Bluetooth), so add a Bluefy bookmark rather than a
+Safari home-screen icon.
 
 ## Using it
 
 1. Switch the rangefinder to **AbU** mode and press **Fire** to wake it.
-2. Tap **Connect** and pick your device. The app derives the unlock code from the
-   device's name, unlocks, and confirms by reading the device back.
-3. **Profiles** — Add / Edit / Duplicate / Delete. Tap **Send** on a profile to
-   push it. Values are stored in the browser, each profile independent.
-4. **Conditions** — the atmospherics sent with every profile (set wind to 0 unless
+2. Tap **Connect**. The app derives the unlock code from the device's name, unlocks,
+   and confirms by reading the device back. If you've connected this rangefinder
+   before, it reconnects automatically — no device picker.
+3. **Profiles** — Add / Edit / Duplicate / Delete, each stored independently in the
+   browser. Tap **Set active** to make a profile the one loaded on the rangefinder;
+   the active profile is highlighted and marked *active*. It is sent automatically on
+   connect, and — while connected — editing the active profile re-syncs it to the
+   device a moment after you stop typing. (Deleting the active or the last profile is
+   handled cleanly: the next profile takes over, and a brand-new first profile
+   becomes active automatically.)
+4. **Last laser range** — each time you press Fire, this panel shows the device's own
+   firing solution (range, elevation/windage hold, time of flight, velocity, energy)
+   under the active profile's name.
+5. **Conditions** — the atmospherics sent with every profile (set wind to 0 unless
    you want it baked into the onboard solution).
-5. **Pair…** — only needed for a factory-reset device: it shows a short PIN, which
-   you type in once.
+6. **Settings** — pick the range panel's readout units (velocity fps / m/s, energy
+   ft·lb / joules) and the units you *enter* profile values in (weight gr/g;
+   diameter, length and sight height in/mm; muzzle velocity fps / m/s). Profiles are
+   always stored in the device's native units, so changing display units never alters
+   what the rangefinder receives. Zero range keeps its own m/yd selector in the
+   editor. *Forget paired device(s)* also lives here.
+7. **Pairing** — only needed the first time you use a device (or after a factory
+   reset): the rangefinder shows a short PIN and the app asks you to type it in, to
+   confirm the device is in your hands. Paired devices are remembered, so it won't ask
+   again; **Pair…** stays available as a manual re-pair.
 
-The rangefinder only holds **one** profile at a time, so whichever you send last is
-the one it uses — send the right one before you shoot.
+Range and the MIL/MOA holds follow the rangefinder's own unit settings — the app
+reads them from the device and never overrides them.
+
+The rangefinder holds **one** profile at a time, so whatever is *active* is what it
+uses. Set the right one active before you shoot.
 
 ## How it works (for the curious)
 
@@ -64,18 +87,30 @@ the one it uses — send the right one before you shoot.
   XOR checksum (seeded `0x8A`) as two hex digits.
 - `:DU,<code>,` unlocks the device; the code is a deterministic hash of the device's
   **advertised name** (e.g. `NITRO-CC00151`) — computed locally, no server.
-- First-time pairing adds `:PN,<pin>,` with the PIN shown on the rangefinder.
+- First-time pairing uses `:PN,<pin>,`: the app sends a PIN the rangefinder displays,
+  and you type it back to confirm possession.
 - `:BP,...` carries the 34-field profile + atmospherics; `:AV,...` the
   powder-temperature table. The device replies `:AK` to each.
+- `:BS,...` is the device's own settings; the app echoes them back every few seconds
+  as a keep-alive so the link stays up (like the official app) without changing any
+  of your on-device settings — and it holds off briefly after a shot so a fresh
+  reading stays on the rangefinder's screen.
+- `:SL,...` is the live ranging solution the device pushes on each Fire; the app
+  decodes it for the range panel (the reported range is in yards and is converted for
+  a metre display).
 
 ## Status / roadmap
 
-**v1 (now):** profile list + editable fields, connect, pair, send. The rangefinder
-does its own onboard solution from what you send.
+**Now:** independent profile list with editable fields and metric/imperial input; a
+single *active* profile that syncs on connect and re-syncs after edits; auto-reconnect
+to a known device; first-time PIN pairing with remembered devices; a live range panel
+showing the device's firing solution; configurable readout units. The rangefinder does
+its own onboard solution from what you send.
 
-**Later ideas:** a PWA you can fully install on iOS if/when Web Bluetooth lands in
-Safari; an in-app solver / range cards; profile import-export (JSON); support for
-more AB Ultralite Bushnell devices.
+**Later ideas:** optional full install / offline (the service worker is present but off
+by default; iOS install also depends on Web Bluetooth reaching Safari); profile
+import/export (JSON); an in-app solver and range cards; support for more AB Ultralite
+Bushnell devices.
 
 A companion command-line tool (`nitro_sync.py`, Python + [bleak]) does the same from
 a desktop and is handy for testing.
