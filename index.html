@@ -356,7 +356,7 @@ Link.prototype.connect = async function(){
     catch(e){ log("Saved device not reachable ("+e.message+") \u2014 pick manually"); }
   }
   var dev = await navigator.bluetooth.requestDevice({
-    filters:[{namePrefix:"NITRO-"},{namePrefix:"BC"},{namePrefix:"BoneCollector"}],
+    filters:[{services:[SERVICE]},{namePrefix:"NITRO-"},{namePrefix:"BC"},{namePrefix:"BoneCollector"}],  // service match is model-agnostic; name prefixes are a fallback
     optionalServices:[SERVICE]
   });
   await this.attach(dev);
