@@ -218,7 +218,16 @@
 <div class="toast" id="toast"></div>
 
 <script>
-// ===CORE_START===  (pure logic — no DOM/BLE; mirrored in the test harness)
+/* Nitro Profiles — single-file Web Bluetooth app for Bushnell AB rangefinders.
+   Sections below, top to bottom:
+     CORE    pure logic: line protocol (checksum/command), unlock-code hash,
+             and the :BP / :AV builders — no DOM or Bluetooth.
+     Link    Web Bluetooth transport: scan, connect, send/ack, keepalive.
+     State   profiles / conditions / settings + localStorage persistence.
+     Render  DOM rendering of the list, editor, conditions and shot panel.
+     Wiring  element event handlers + startup.
+   Protocol lines are ASCII, end in \r, and carry a 1-byte XOR checksum. */
+// ===CORE_START===  (pure logic — no DOM or Bluetooth)
 var SERVICE = "49535343-fe7d-4ae5-8fa9-9fafd205e455";
 var WRITE   = "0000fff1-0000-1000-8000-00805f9b34fb";
 var NOTIFY  = "0000fff2-0000-1000-8000-00805f9b34fb";
@@ -250,7 +259,11 @@ function f3(x){ return (Math.round(x*1000)/1000).toFixed(3); }
 function pad5(x){ var s = String(Math.round(x)); while(s.length<5) s="0"+s; return s; }
 function clamp(x,lo,hi){ return x<lo?lo:(x>hi?hi:x); }
 
-// Build the 34-field :BP profile command from a profile + conditions object.
+// Build the 34-field :BP profile command. Field order (from the official app's
+// syncApplicationData): 1 BC, 2 drag (00000=G1/00001=G7), 3 weight gr, 4 diameter in,
+// 5 length in, 6 MV fps, 7 zero yd, 8 sight height in, 9 twist (signed), 10-21 six
+// velocity/drop-scale-factor pairs (truing; neutral here), 22 scope_units (MIL/MOA),
+// 23 -zero-height, 24 zero-offset, 25 ssfV, 26 ssfH, 27-34 atmospherics.
 function buildBP(p, c, su){
   var zeroYd = p.zeroUnit === "m" ? p.zero/0.9144 : p.zero;
   var twist = (p.twistDir === "left" ? "-" : "+") + f2(clamp(Math.abs(p.twist),1,99.99));
@@ -289,8 +302,6 @@ function buildAV(p){
   }
   return command(":AV,"+temps.concat(vels).join(",")+",");
 }
-// Device-settings string the official app re-sends; values match the device's reported state.
-function buildBS(){ return command(":BS,2,1,1,2,1,3,0,2,"); }
 // ===CORE_END===
 
 // ---------- Bluetooth link (Web Bluetooth) ----------
@@ -409,7 +420,7 @@ Link.prototype.startKeepalive = function(){
     if(!(self.write && self.gatt && self.gatt.connected)) return;
     if(!self.deviceBS) return;                 // wait for the device's real settings; never push a hardcoded default
     if(self.lastShotAt && Date.now()-self.lastShotAt < 5000) return;   // let a fresh range stay on the device screen (Fire already reset its timer)
-    var bs = command(":BS,"+self.deviceBS+",2,");  // echo the device's own settings verbatim
+    var bs = command(":BS,"+self.deviceBS+",2,");  // echo the device's reported settings; trailing ",2," is required empirically (don't drop)
     self.write.writeValueWithResponse(new TextEncoder().encode(bs)).catch(function(e){ log("keepalive write FAILED: "+(e&&e.message)); });
   },5000);
 };
@@ -624,6 +635,8 @@ var lastShotF=null;
 function refreshShot(){ if(lastShotF) showShot(lastShotF); }
 function showShot(f){
   lastShotF=f;
+  // :SL fields: f[0] range (yd), f[1] hold units (1=MIL/2=MOA), f[2] elevation,
+  // f[3] windage, f[4] time of flight, f[5] energy, f[6] velocity.
   var range=parseFloat(f[0]), hu=f[1]==="1"?"MIL":(f[1]==="2"?"MOA":""),
       elev=parseFloat(f[2]), wind=parseFloat(f[3]), tof=parseFloat(f[4]),
       energy=parseFloat(f[5]), vel=parseFloat(f[6]);
@@ -822,8 +835,8 @@ initSettings(); ensureActive(); renderCond(); render(); setConn(false);
 if (!navigator.bluetooth) $("connInfo").textContent =
   "No Web Bluetooth here — open in Chrome (Android) or Bluefy (iOS).";
 
-// Service worker disabled during development so edits show on a plain refresh.
-// For the public build, restore registration of sw.js to get offline/app-shell caching.
+// Register the app-shell service worker (offline + installable).
+// Bump CACHE in sw.js whenever cached files change, or clients serve the old version.
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function(){
     navigator.serviceWorker.register("./sw.js").catch(function(){});
