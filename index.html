@@ -669,7 +669,7 @@ function setConn(on){
 }
 function onDisconnect(){ link.stopKeepalive(); if(pairResolve){ endPairing(false); } var manual=link.manualDisconnect; link.manualDisconnect=false; log(manual ? "** disconnected (by you) **" : "** disconnected -- link lost **"); setConn(false); toast(manual ? "Disconnected" : "Connection lost"); }
 
-$("btnConnect").onclick = async function(){
+async function onConnect(){
   if (link.gatt && link.gatt.connected){ link.disconnect(); return; }
   if (!navigator.bluetooth){ toast("This browser has no Web Bluetooth. Use Chrome (Android) or Bluefy (iOS).","bad"); return; }
   try{
@@ -706,15 +706,15 @@ function endPairing(ok){
   var r=pairResolve; pairResolve=null; pairPin=null;
   if (r) r(!!ok);
 }
-$("pairConfirm").onclick=function(){
+function onPairConfirm(){
   var v=($("pairInput").value||"").trim();
   if (pairPin!=null && v===String(pairPin)){ log("Paired (confirmed)"); toast("Paired \u2713","good"); endPairing(true); }
   else { toast("That doesn't match the rangefinder \u2014 try Show again","bad"); }
 };
-$("pairAgain").onclick=function(){ if(pairPin!=null) link.pair(pairPin).catch(function(e){ log("! pair: "+e.message); }); };
-$("pairSkip").onclick=function(){ log("Pairing skipped"); endPairing(false); };
+function onPairAgain(){ if(pairPin!=null) link.pair(pairPin).catch(function(e){ log("! pair: "+e.message); }); }
+function onPairSkip(){ log("Pairing skipped"); endPairing(false); }
 
-$("btnPair").onclick = async function(){
+async function onPair(){
   if (!(link.gatt && link.gatt.connected)){ toast("Connect first","bad"); return; }
   link.stopKeepalive();
   await startPairing();
@@ -758,7 +758,7 @@ async function sendActive(){
     toast("Sent \""+p.label+"\"","good");
   }catch(e){ log("! send: "+e.message); toast("Send failed: "+e.message,"bad"); }
 }
-$("btnAdd").onclick = function(){
+function onAdd(){
   var p=blankProfile(); store.profiles.push(p); store.editId=p.id; ensureActive(); save(); render();
   window.scrollTo(0, document.body.scrollHeight);
 };
@@ -766,13 +766,13 @@ $("btnAdd").onclick = function(){
 function legacyCopy(txt){
   try{ var ta=document.createElement("textarea"); ta.value=txt; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.focus(); ta.select(); var ok=document.execCommand("copy"); document.body.removeChild(ta); return ok; }catch(e){ return false; }
 }
-$("btnCopyLog").onclick=function(){
+function onCopyLog(){
   var txt=$("log").textContent||"";
   var done=function(){ toast("Log copied","good"); }, fail=function(){ toast("Copy failed \u2014 select manually","bad"); };
   if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done, function(){ legacyCopy(txt)?done():fail(); }); }
   else { legacyCopy(txt)?done():fail(); }
 };
-$("btnClearLog").onclick=function(){ $("log").textContent=""; logT0=Date.now(); };
+function onClearLog(){ $("log").textContent=""; logT0=Date.now(); }
 function exportData(){
   var data={ app:"nitro-profiles", version:1, exported:new Date().toISOString(),
     profiles:store.profiles, cond:store.cond, units:store.units, inputUnits:store.inputUnits };
@@ -831,9 +831,22 @@ function initSettings(){
     toast("Paired devices cleared","good");
   };
 }
-initSettings(); ensureActive(); renderCond(); render(); setConn(false);
-if (!navigator.bluetooth) $("connInfo").textContent =
-  "No Web Bluetooth here — open in Chrome (Android) or Bluefy (iOS).";
+// ---------- Wiring ----------
+function init(){
+  $("btnConnect").onclick  = onConnect;
+  $("btnPair").onclick     = onPair;
+  $("btnAdd").onclick      = onAdd;
+  $("btnCopyLog").onclick  = onCopyLog;
+  $("btnClearLog").onclick = onClearLog;
+  $("pairConfirm").onclick = onPairConfirm;
+  $("pairAgain").onclick   = onPairAgain;
+  $("pairSkip").onclick    = onPairSkip;
+  initSettings();            // settings, import/export and forget-device wiring
+  ensureActive(); renderCond(); render(); setConn(false);
+  if (!navigator.bluetooth) $("connInfo").textContent =
+    "No Web Bluetooth here — open in Chrome (Android) or Bluefy (iOS).";
+}
+init();
 
 // Register the app-shell service worker (offline + installable).
 // Bump CACHE in sw.js whenever cached files change, or clients serve the old version.
