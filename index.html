@@ -330,7 +330,7 @@ Link.prototype.findKnownDevice = async function(){
     var devs = await navigator.bluetooth.getDevices(), named=null;
     for (var i=0;i<devs.length;i++){
       if (pairedStore[devs[i].id] || seenDevices[devs[i].id]) return devs[i];        // any device paired or connected before (any model)
-      if (!named && /^(NITRO-|BC|BoneCollector)/.test(devs[i].name||"")) named=devs[i];
+      if (!named && /^(NITRO|FORGE|BC|BoneCollector|R5-|R9-|PRIME)/i.test(devs[i].name||"")) named=devs[i];
     }
     return named;
   }catch(e){ return null; }
@@ -357,7 +357,7 @@ Link.prototype.connect = async function(){
     catch(e){ log("Saved device not reachable ("+e.message+") \u2014 pick manually"); }
   }
   var dev = await navigator.bluetooth.requestDevice({
-    filters:[{services:[SERVICE]},{namePrefix:"NITRO-"},{namePrefix:"BC"},{namePrefix:"BoneCollector"}],  // service match is model-agnostic; name prefixes are a fallback
+    filters:[{services:[SERVICE]},{namePrefix:"NITRO"},{namePrefix:"FORGE"},{namePrefix:"BC"},{namePrefix:"BoneCollector"},{namePrefix:"R5-"},{namePrefix:"R9-"},{namePrefix:"PRIME"}],  // service = model-agnostic; prefixes mirror the official app (Forge/Nitro/Bone Collector/R9+Prime/R5)
     optionalServices:[SERVICE]
   });
   await this.attach(dev);

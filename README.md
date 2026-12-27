@@ -19,14 +19,21 @@ there is no shared list for anything to scramble.
 Built and tested against the author's **Bushnell Nitro Laser Rangefinder** (6x24mm,
 model **LN1800IGG**), which advertises over Bluetooth as `NITRO-xxxxxxxx`.
 
-It should also work on the **Bushnell Bone Collector** rangefinders — same Applied
-Ballistics Ultralite platform and Bluetooth setup — but that's **untested**, so
-confirmation is welcome.
+The official Bushnell Ballistics app recognises a wider family of Applied Ballistics
+Ultralite rangefinders that share the same Bluetooth setup and, very likely, the same
+protocol. Going by the app's own device scan, that family is:
 
-It may well work on the newer **Bushnell R5 2000 AB** too: it runs the same Applied
-Ballistics Ultralite stack and uses the same Bushnell Ballistics companion app for
-profile setup, which strongly suggests the same underlying protocol. Also **untested**
-— if you have one, a report would be great.
+- **Nitro** (`NITRO-…`) — tested
+- **Forge** (`FORGE-…`) — untested
+- **Bone Collector** (`BC-…`) — untested
+- **R5 2000 AB** (`R5-…`) — untested
+- **R9 / Prime** (`R9-…` / `PRIME-…`; the app treats Prime as R9) — untested
+
+Everything except the Nitro is **untested**. The app now discovers this whole set
+(it matches those names plus the shared BLE service), but whether the unlock and
+profile protocol behave identically on each is unconfirmed. R9/Prime in particular
+has a name-rename quirk in the official app that could affect the name-derived unlock
+code. If you own any of these, a report — success or failure — would genuinely help.
 
 For any bug report, the single most useful detail is the exact name the device
 advertises over Bluetooth (e.g. `NITRO-CC00151`).
