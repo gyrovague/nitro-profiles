@@ -113,6 +113,7 @@
   .settings label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--dim)}
   .settings select{font-size:14px}
   .setrow{padding:2px 0 10px}
+  .gpsbtn{margin-top:6px;align-self:flex-start;padding:4px 12px}
   .setsub{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin:8px 0 2px}
   .mvtemp{margin-top:4px}
   .mvtemp summary{cursor:pointer;font-size:12.5px;color:var(--dim);padding:6px 0}
@@ -637,6 +638,20 @@ function renderWarn(){
   var el=$("editWarn"); if(!el||!p) return;
   var w=warnProfile(p); el.textContent = w? ("⚠ "+w) : "";
 }
+function gpsButton(){
+  var b=document.createElement("button"); b.type="button"; b.className="sm ghost gpsbtn"; b.textContent="Use GPS";
+  b.onclick=function(){
+    b.disabled=true; b.textContent="Locating\u2026";
+    navigator.geolocation.getCurrentPosition(function(pos){
+      store.cond.latitude = Math.round(pos.coords.latitude*10)/10; save(); renderCond();
+      toast("Latitude set from GPS ("+store.cond.latitude+"\u00b0)","good");
+    }, function(err){
+      b.disabled=false; b.textContent="Use GPS";
+      toast("Couldn't get location"+(err&&err.message?": "+err.message:""),"bad");
+    }, {enableHighAccuracy:false, timeout:10000, maximumAge:600000});
+  };
+  return b;
+}
 function renderCond(){
   var grid=$("condGrid"); grid.innerHTML="";
   COND.forEach(function(f){
@@ -650,6 +665,7 @@ function renderCond(){
     };
     var label = cc ? (cc.name+" ("+(alt?cc.altU:cc.baseU)+")") : f[1];
     wrap.appendChild(document.createTextNode(label)); wrap.appendChild(ctl);
+    if (f[0]==="latitude" && navigator.geolocation) wrap.appendChild(gpsButton());
     grid.appendChild(wrap);
   });
 }
