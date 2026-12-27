@@ -14,6 +14,23 @@ there is no shared list for anything to scramble.
 > with hardware you own. Always verify firing solutions against another solver and
 > confirm on paper or steel before trusting them in the field.
 
+## Compatibility
+
+Built and tested against the author's **Bushnell Nitro Laser Rangefinder** (6x24mm,
+model **LN1800IGG**), which advertises over Bluetooth as `NITRO-xxxxxxxx`.
+
+It should also work on the **Bushnell Bone Collector** rangefinders — same Applied
+Ballistics Ultralite platform and Bluetooth setup — but that's **untested**, so
+confirmation is welcome.
+
+It may well work on the newer **Bushnell R5 2000 AB** too: it runs the same Applied
+Ballistics Ultralite stack and uses the same Bushnell Ballistics companion app for
+profile setup, which strongly suggests the same underlying protocol. Also **untested**
+— if you have one, a report would be great.
+
+For any bug report, the single most useful detail is the exact name the device
+advertises over Bluetooth (e.g. `NITRO-CC00151`).
+
 ## Try it
 
 Open **https://gyrovague.github.io/nitro-profiles/** on your phone — that's the whole app:
@@ -147,9 +164,9 @@ a desktop and is handy for testing.
 
 ## Contributing
 
-Issues and PRs welcome — especially test reports from other Nitro/Bone Collector
-model numbers (please include the exact device name as it advertises, e.g.
-`NITRO-XXXXXXX`).
+Issues and PRs welcome — especially test reports from other Bushnell AB Ultralite
+models (Bone Collector, R5 2000, and so on). Please include the exact device name as
+it advertises, e.g. `NITRO-XXXXXXX`.
 
 ## License
 
