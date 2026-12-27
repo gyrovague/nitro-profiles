@@ -194,7 +194,7 @@
         <label>Sight height<select id="uSight"><option value="in">in</option><option value="mm">mm</option></select></label>
       </div>
       <div class="setrow"><button id="btnExport" class="sm ghost">Export profiles</button><button id="btnImport" class="sm ghost">Import profiles</button><input id="importFile" type="file" accept="application/json,.json" style="display:none"></div>
-      <div class="setrow"><button id="btnForget" class="sm ghost">Forget paired device(s)</button></div>
+      <div class="setrow"><button id="btnForget" class="sm ghost">Forget saved device(s)</button></div>
     </details>
   </section>
 
@@ -329,7 +329,7 @@ Link.prototype.findKnownDevice = async function(){
   try{
     var devs = await navigator.bluetooth.getDevices(), named=null;
     for (var i=0;i<devs.length;i++){
-      if (pairedStore[devs[i].id]) return devs[i];                                    // prefer a paired one
+      if (pairedStore[devs[i].id] || seenDevices[devs[i].id]) return devs[i];        // any device paired or connected before (any model)
       if (!named && /^(NITRO-|BC|BoneCollector)/.test(devs[i].name||"")) named=devs[i];
     }
     return named;
@@ -348,6 +348,7 @@ Link.prototype.attach = async function(dev){
   this.notify = await svc.getCharacteristic(NOTIFY);
   await this.notify.startNotifications();
   this.notify.addEventListener("characteristicvaluechanged", function(e){ self.onData(e); });
+  rememberDevice(this.dev.id);                  // remember for silent auto-reconnect, any model
 };
 Link.prototype.connect = async function(){
   var known = await this.findKnownDevice();
@@ -402,6 +403,8 @@ var link = new Link();
 var pairedStore = load("nitro_paired", {});
 function isPaired(dev){ return !!(dev && dev.id && pairedStore[dev.id]); }
 function markPaired(id){ if(!id) return; pairedStore[id]=true; try{ localStorage.setItem("nitro_paired", JSON.stringify(pairedStore)); }catch(e){} }
+var seenDevices = load("nitro_seen", {});
+function rememberDevice(id){ if(!id || seenDevices[id]) return; seenDevices[id]=true; try{ localStorage.setItem("nitro_seen", JSON.stringify(seenDevices)); }catch(e){} }
 var FIELDS = [
   ["label","Name","text"],["drag","Drag model","select:G1,G7"],
   ["bc","BC","num"],["weight","Bullet weight","num"],
@@ -753,8 +756,8 @@ function initSettings(){
     $(m[0]).onchange=function(){ store.inputUnits[m[1]]=$(m[0]).value; save(); render(); };
   });
   $("btnForget").onclick=async function(){
-    if (!confirm("Forget paired rangefinder(s)? You'll be asked to confirm pairing again on the next connect.")) return;
-    pairedStore={}; try{ localStorage.removeItem("nitro_paired"); }catch(e){}
+    if (!confirm("Forget saved rangefinder(s)? The app will show the picker and ask to pair again on the next connect.")) return;
+    pairedStore={}; seenDevices={}; try{ localStorage.removeItem("nitro_paired"); localStorage.removeItem("nitro_seen"); }catch(e){}
     try{
       if (navigator.bluetooth && navigator.bluetooth.getDevices){
         var devs=await navigator.bluetooth.getDevices();
@@ -764,7 +767,7 @@ function initSettings(){
         }
       }
     }catch(e){}
-    log("Forgot paired device(s)");
+    log("Forgot saved device(s)");
     toast("Paired devices cleared","good");
   };
 }
