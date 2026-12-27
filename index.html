@@ -113,7 +113,9 @@
   .settings label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--dim)}
   .settings select{font-size:14px}
   .setrow{padding:2px 0 10px}
-  .gpsbtn{margin-top:6px;align-self:flex-start;padding:4px 12px}
+  .latrow{display:flex;gap:8px;align-items:stretch}
+  .latrow input{flex:1}
+  .gpsbtn{flex:none;white-space:nowrap;padding:6px 12px}
   .setsub{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin:8px 0 2px}
   .mvtemp{margin-top:4px}
   .mvtemp summary{cursor:pointer;font-size:12.5px;color:var(--dim);padding:6px 0}
@@ -472,9 +474,9 @@ function cIsAlt(cc){ return store.condUnits[cc.k]===cc.alt; }
 // this device's ~800 yd envelope, and it's a per-shot direction, not a standing
 // condition. It is still sent in :BP as 0 (see buildBP) so the command layout is unchanged.
 var COND = [
-  ["tempC","Temperature (°C)"],["presshPa","Pressure (hPa)"],["humidity","Humidity (%)"],
+  ["tempC","Temperature (°C)"],["presshPa","Pressure (hPa)"],
   ["windMps","Wind (m/s)"],["windDir","Wind dir (°)"],
-  ["latitude","Latitude (°)"]
+  ["humidity","Humidity (%)"],["latitude","Latitude (°)"]
 ];
 function blankProfile(){
   return {id:Date.now()+"", label:"New profile", drag:"G1", bc:0.5, weight:140,
@@ -664,8 +666,14 @@ function renderCond(){
       store.cond[f[0]] = (cc&&alt) ? cc.from(v) : v; save();
     };
     var label = cc ? (cc.name+" ("+(alt?cc.altU:cc.baseU)+")") : f[1];
-    wrap.appendChild(document.createTextNode(label)); wrap.appendChild(ctl);
-    if (f[0]==="latitude" && navigator.geolocation) wrap.appendChild(gpsButton());
+    wrap.appendChild(document.createTextNode(label));
+    if (f[0]==="latitude" && navigator.geolocation){
+      var latrow=document.createElement("div"); latrow.className="latrow";
+      latrow.appendChild(ctl); latrow.appendChild(gpsButton());
+      wrap.appendChild(latrow);
+    } else {
+      wrap.appendChild(ctl);
+    }
     grid.appendChild(wrap);
   });
 }
