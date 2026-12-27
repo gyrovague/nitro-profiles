@@ -114,6 +114,13 @@
   .settings select{font-size:14px}
   .setrow{padding:2px 0 10px}
   .setsub{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin:8px 0 2px}
+  .mvtemp{margin-top:4px}
+  .mvtemp summary{cursor:pointer;font-size:12.5px;color:var(--dim);padding:6px 0}
+  .mvnote{color:var(--dim);font-size:11.5px;margin:2px 0 8px;line-height:1.4}
+  .mvhead{display:flex;gap:8px;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.3px;margin-bottom:4px}
+  .mvhead span{flex:1}
+  .mvrow{display:flex;gap:8px;margin-bottom:6px}
+  .mvrow input{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -272,7 +279,16 @@ function buildBP(p, c){
   );
   return command(":BP," + fields.join(",") + ",");
 }
-function buildAV(){ var s=":AV,"; for(var k=0;k<12;k++) s+="00000,"; return command(s); }
+function f5s(x){ var n=Math.round(x), neg=n<0, s=""+Math.abs(n); while(s.length<(neg?4:5)) s="0"+s; return (neg?"-":"")+s; }
+function buildAV(p){
+  var rows=(p&&p.mvTemp?p.mvTemp:[]).filter(function(r){ return r && isFinite(r.t) && isFinite(r.v) && r.v>0; }).slice(0,6);
+  var temps=[], vels=[];
+  for(var k=0;k<6;k++){
+    if(k<rows.length){ temps.push(f5s(rows[k].t*9/5+32)); vels.push(f5s(rows[k].v)); }   // temp C->F, velocity fps
+    else { temps.push("00000"); vels.push("00000"); }
+  }
+  return command(":AV,"+temps.concat(vels).join(",")+",");
+}
 // Device-settings string the official app re-sends; values match the device's reported state.
 function buildBS(){ return command(":BS,2,1,1,2,1,3,0,2,"); }
 // ===CORE_END===
@@ -379,7 +395,7 @@ Link.prototype.sendProfile = async function(p, c){
   this.stopKeepalive();
   try {
     await this.sendAcked(buildBP(p,c), "Profile");
-    await this.sendAcked(buildAV(),   "Velocity table");
+    await this.sendAcked(buildAV(p),  "Velocity table");
     this.lastSent = {p:p, c:c};
   } finally {
     if (this.gatt && this.gatt.connected) this.startKeepalive();
@@ -434,7 +450,7 @@ var COND = [
 function blankProfile(){
   return {id:Date.now()+"", label:"New profile", drag:"G1", bc:0.5, weight:140,
     diameter:0.277, length:1.2, mv:2600, zero:100, zeroUnit:"m", sight:1.75,
-    twist:10, twistDir:"right"};
+    twist:10, twistDir:"right", mvTemp:[]};
 }
 var store = {
   profiles: load("nitro_profiles", [blankProfile()]),
@@ -507,6 +523,35 @@ function renderList(){
     host.appendChild(card);
   });
 }
+function buildMvTempSection(p){
+  var mv = p.mvTemp || (p.mvTemp = []);
+  var velU = uUnit("mv");
+  var wrap=document.createElement("details"); wrap.className="mvtemp";
+  wrap.innerHTML='<summary>MV / temperature table (optional)</summary>'+
+    '<div class="mvnote">Chronographed muzzle velocity at a few temperatures, for powder-temperature compensation. Leave blank for none.</div>'+
+    '<div class="mvhead"><span>Temp (°C)</span><span>MV ('+velU+')</span></div>';
+  var rowsHost=document.createElement("div"); rowsHost.className="mvrows";
+  for(var r=0;r<6;r++){ (function(idx){
+    var rec = mv[idx] || {};
+    var row=document.createElement("div"); row.className="mvrow";
+    var tIn=document.createElement("input"); tIn.type="text"; tIn.inputMode="decimal"; tIn.placeholder="°C";
+    tIn.value = isFinite(rec.t) ? rec.t : "";
+    var vIn=document.createElement("input"); vIn.type="text"; vIn.inputMode="decimal"; vIn.placeholder=velU;
+    vIn.value = isFinite(rec.v) ? uDisp("mv", rec.v) : "";
+    function upd(){
+      var tv=parseFloat(tIn.value), vv=parseFloat(vIn.value), o={};
+      if(isFinite(tv)) o.t=tv;
+      if(isFinite(vv)) o.v=uStore("mv",vv);
+      mv[idx] = (o.t===undefined && o.v===undefined) ? null : o;
+      save(); maybeResync(p);
+    }
+    tIn.oninput=upd; vIn.oninput=upd;
+    row.appendChild(tIn); row.appendChild(vIn);
+    rowsHost.appendChild(row);
+  })(r); }
+  wrap.appendChild(rowsHost);
+  return wrap;
+}
 function renderEditor(){
   var host=$("editorHost"); host.innerHTML="";
   var p = store.profiles.filter(function(x){ return x.id===store.editId; })[0];
@@ -541,6 +586,7 @@ function renderEditor(){
     grid.appendChild(wrap);
   });
   form.appendChild(grid);
+  form.appendChild(buildMvTempSection(p));
   var warn=document.createElement("div"); warn.className="warnline"; warn.id="editWarn";
   form.appendChild(warn);
   var act=document.createElement("div"); act.className="actions";
