@@ -292,7 +292,7 @@ function buildBP(p, c, su){
     f2(clamp(c.humidity,0,100)),
     f2(clamp(c.windMps/0.44704,0,99)),
     f2(((c.windDir%360)+360)%360),
-    f2(((c.azimuth%360)+360)%360),
+    f2((((c.azimuth||0)%360)+360)%360),   // azimuth not exposed in UI; always 0 (negligible Coriolis here)
     f2(clamp(c.latitude,-90,90)),
     "0.00"
   );
@@ -467,9 +467,12 @@ var CCONV = {
   windMps:  {k:"wind",     name:"Wind",        baseU:"m/s", altU:"mph",  alt:"mph",  pb:1, pa:1, to:function(m){return m/0.44704;},    from:function(v){return v*0.44704;}}
 };
 function cIsAlt(cc){ return store.condUnits[cc.k]===cc.alt; }
+// Azimuth is intentionally NOT exposed: it only feeds Coriolis, which is negligible at
+// this device's ~800 yd envelope, and it's a per-shot direction, not a standing
+// condition. It is still sent in :BP as 0 (see buildBP) so the command layout is unchanged.
 var COND = [
   ["tempC","Temperature (°C)"],["presshPa","Pressure (hPa)"],["humidity","Humidity (%)"],
-  ["windMps","Wind (m/s)"],["windDir","Wind dir (°)"],["azimuth","Azimuth (°)"],
+  ["windMps","Wind (m/s)"],["windDir","Wind dir (°)"],
   ["latitude","Latitude (°)"]
 ];
 function blankProfile(){
