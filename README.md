@@ -1,8 +1,7 @@
 # Nitro Profiles
 
-A small, open-source web app for pushing ballistic profiles to **Bushnell Nitro**
-and **Bone Collector** laser rangefinders (the Applied Ballistics Ultralite ones
-that pair over Bluetooth).
+A small, open-source web app for pushing ballistic profiles to the **Bushnell Nitro 1800**
+laser rangefinder (an Applied Ballistics Ultralite unit that pairs over Bluetooth).
 
 It exists because the official *Bushnell Ballistics* app corrupts and mixes up its
 saved profiles — a long-standing bug that has gone unfixed. This app keeps each
@@ -16,12 +15,12 @@ there is no shared list for anything to scramble.
 
 ## Compatibility
 
-Built and tested against the author's **Bushnell Nitro Laser Rangefinder** (6x24mm,
+Built and tested against the author's **Bushnell Nitro 1800 Laser Rangefinder** (6x24mm,
 model **LN1800IGG**), which advertises over Bluetooth as `NITRO-xxxxxxxx`.
 
-The official Bushnell Ballistics app recognises a wider family of Applied Ballistics
-Ultralite rangefinders that share the same Bluetooth setup and, very likely, the same
-protocol. Going by the app's own device scan, that family is:
+The following models all seem to require the Bushnell Ballistics app too, based on
+their product pages, so they share the same Bluetooth setup and very likely the same
+protocol:
 
 - **Nitro** (`NITRO-…`) — tested
 - **Forge** (`FORGE-…`) — untested

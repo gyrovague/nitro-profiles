@@ -24,6 +24,7 @@ import time
 
 WRITE_UUID = "0000fff1-0000-1000-8000-00805f9b34fb"
 NOTIFY_UUID = "0000fff2-0000-1000-8000-00805f9b34fb"
+SERVICE_UUID = "49535343-fe7d-4ae5-8fa9-9fafd205e455"
 
 # key: (lowest, highest) accepted
 PROFILE = {
@@ -174,9 +175,13 @@ async def find_and_connect():
         from bleak import BleakClient, BleakScanner
     except ImportError:
         sys.exit("bleak is not installed. Run:  python3 -m pip install bleak")
-    print("Looking for the Nitro. Press Fire to wake it...")
-    device = await BleakScanner.find_device_by_filter(
-        lambda d, adv: (adv.local_name or d.name or "").upper().startswith("NITRO-"), timeout=30)
+    print("Looking for the rangefinder. Press Fire to wake it...")
+    def _match(d, adv):                              # match the whole Bushnell AB family, or anything advertising the service
+        name = (adv.local_name or d.name or "").upper()
+        if any(name.startswith(p) for p in ("NITRO", "FORGE", "BC", "BONECOLLECTOR", "R5-", "R9-", "PRIME")):
+            return True
+        return SERVICE_UUID.lower() in [u.lower() for u in (adv.service_uuids or [])]
+    device = await BleakScanner.find_device_by_filter(_match, timeout=30)
     if device is None:
         sys.exit("Not found. Force-quit the Bushnell app and nRF Connect, then try again.")
     return BleakClient(device), device
