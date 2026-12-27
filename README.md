@@ -48,8 +48,33 @@ Handy for trying a change on the phone without publishing anything.
 
 An app-shell service worker caches the app for offline use and makes it installable.
 On **Android Chrome** you'll get an "Add to Home screen" prompt and it runs
-full-screen offline. On **iOS** the app has to live in **Bluefy** (for Web Bluetooth),
-so add a Bluefy bookmark rather than a Safari home-screen icon.
+full-screen offline. On **iOS** the usual route is **Bluefy** (for Web Bluetooth), added as a bookmark
+rather than a Safari home-screen icon — but Bluefy can't cache offline. For use with
+no signal, see the next section.
+
+### Offline use on iPhone (field use)
+
+Bluefy does Web Bluetooth but can't cache anything offline (non-Safari iOS browsers
+don't get service workers), so it needs a connection to load. If you need the app
+somewhere with no signal, there's a workaround that gives both offline loading and
+Bluetooth, entirely on the phone:
+
+1. Install a Safari Web Bluetooth extension — e.g. **beacio** ("Web Bluetooth for
+   Safari") from the App Store — and enable it (Safari Page Menu → Manage Extensions
+   → turn it on → set site access to Always Allow).
+2. Open the app in a normal **Safari tab** (not Bluefy) and confirm Connect works.
+3. Load it once while online so Safari's service worker caches it; after that it
+   loads and ranges with no connection.
+
+Use a plain Safari tab or bookmark, **not** "Add to Home Screen" — iOS doesn't run
+Safari extensions inside standalone home-screen web apps, so the home-screen icon
+loses Bluetooth.
+
+Caveats: these extensions are third-party, and beacio uses a time-limited "website
+pass", so open the app online occasionally to keep it current; Safari's offline
+caching on iOS can also be flaky. For rock-solid offline field use, a cheap Android
+phone (where the app installs as a real offline PWA with native Web Bluetooth) is the
+most reliable option.
 
 ## Using it
 
