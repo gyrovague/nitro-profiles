@@ -174,6 +174,14 @@ Issues and PRs welcome — especially test reports from other Bushnell AB Ultral
 models (Bone Collector, R5 2000, and so on). Please include the exact device name as
 it advertises, e.g. `NITRO-XXXXXXX`.
 
+## Acknowledgements
+
+Thanks to [gmascagni/gunnies](https://github.com/gmascagni/gunnies) — a native Android
+Applied Ballistics solver that also syncs rifle profiles to the Bushnell Bone Collector
+1800 over Bluetooth. It was a helpful reference while reverse-engineering this protocol,
+and provided a second real-world data point (a Bone Collector) that confirmed the
+unlock-code derivation generalises beyond the Nitro.
+
 ## License
 
 MIT. See `LICENSE`. Use at your own risk; see the safety note above.
