@@ -153,6 +153,9 @@ uses. Set the right one active before you shoot.
   decodes it for the range panel (the reported range is in yards and is converted for
   a metre display).
 
+For a complete, standalone description of the Bluetooth protocol — transport, checksum,
+unlock-code algorithm, and every command and field map — see **[PROTOCOL.md](PROTOCOL.md)**.
+
 ## Status / roadmap
 
 **Now:** independent profile list with editable fields and metric/imperial input; a
