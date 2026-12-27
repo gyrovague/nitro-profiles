@@ -251,7 +251,7 @@ function pad5(x){ var s = String(Math.round(x)); while(s.length<5) s="0"+s; retu
 function clamp(x,lo,hi){ return x<lo?lo:(x>hi?hi:x); }
 
 // Build the 34-field :BP profile command from a profile + conditions object.
-function buildBP(p, c){
+function buildBP(p, c, su){
   var zeroYd = p.zeroUnit === "m" ? p.zero/0.9144 : p.zero;
   var twist = (p.twistDir === "left" ? "-" : "+") + f2(clamp(Math.abs(p.twist),1,99.99));
   var fields = [
@@ -266,7 +266,7 @@ function buildBP(p, c){
     twist
   ];
   for (var k=0;k<6;k++) fields.push("0.000","1.000");     // drop-scale table: neutral
-  fields.push("00001","-00.0","+00.0","1.000","1.000");   // slot, offsets, scale factors
+  fields.push(pad5(parseInt(su,10)||1),"-00.0","+00.0","1.000","1.000");   // scope_units (MIL/MOA, from device), elev/wind zero offsets, scope scale factors
   fields.push(
     f2(clamp(c.tempC*9/5+32,-40,140)),
     f2(c.presshPa/33.8638867),
@@ -394,7 +394,8 @@ Link.prototype.pair = async function(pin){
 Link.prototype.sendProfile = async function(p, c){
   this.stopKeepalive();
   try {
-    await this.sendAcked(buildBP(p,c), "Profile");
+    var su=(this.deviceBS?(""+this.deviceBS).split(",")[4]:"")||"1";   // scope units (MIL=1/MOA=2) from the device's own settings
+    await this.sendAcked(buildBP(p,c,su), "Profile");
     await this.sendAcked(buildAV(p),  "Velocity table");
     this.lastSent = {p:p, c:c};
   } finally {
