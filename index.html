@@ -78,6 +78,8 @@
     border:1px solid var(--line);border-radius:8px;padding:8px 9px;width:100%;min-width:0}
   label.f.full{grid-column:1/-1}
   .editor .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  .editor .actions [data-a=del]{margin-right:auto}
+  button.danger{color:var(--bad);border-color:var(--bad)}
   details{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:0 14px}
   details summary{cursor:pointer;padding:12px 0;font-size:13px;text-transform:uppercase;
     letter-spacing:.8px;color:var(--dim);font-weight:650}
@@ -541,7 +543,6 @@ function renderList(){
         (isActive ? ''
                   : '<button class="sm good" data-a="use">Set active</button>')+
         '<button class="sm" data-a="edit">Edit</button>'+
-        '<button class="sm ghost" data-a="del">✕</button>'+
       '</div>';
     var nm=card.querySelector(".nm"); nm.textContent = p.label;
     if (isActive) nm.insertAdjacentHTML("beforeend", ' <span class="badge">active</span>');
@@ -549,16 +550,6 @@ function renderList(){
     var useBtn=card.querySelector('[data-a=use]');
     if (useBtn && !isActive) useBtn.onclick = function(){ activateProfile(p); };
     card.querySelector('[data-a=edit]').onclick = function(){ store.editId=(store.editId===p.id?null:p.id); render(); };
-    card.querySelector('[data-a=del]').onclick = function(){
-      if (!confirm("Delete \""+p.label+"\"?")) return;
-      var delActive = (activeProfile() && activeProfile().id===p.id);   // was this the one on the device?
-      store.profiles = store.profiles.filter(function(x){ return x.id!==p.id; });
-      if (store.editId===p.id) store.editId=null;
-      if (store.activeId===p.id) store.activeId=null;
-      ensureActive();                 // promote the first remaining profile, or leave none if list is now empty
-      save(); render();
-      if (delActive && store.activeId && link.gatt && link.gatt.connected) sendActive();
-    };
     var upBtn=card.querySelector('[data-a=up]'); if(upBtn) upBtn.onclick=function(){ moveProfile(p.id,-1); };
     var dnBtn=card.querySelector('[data-a=down]'); if(dnBtn) dnBtn.onclick=function(){ moveProfile(p.id,1); };
     host.appendChild(card);
@@ -592,6 +583,17 @@ function buildMvTempSection(p){
   })(r); }
   wrap.appendChild(rowsHost);
   return wrap;
+}
+function deleteProfile(p){
+  if (!p) return;
+  if (!confirm("Delete \""+p.label+"\"?")) return;
+  var delActive = (activeProfile() && activeProfile().id===p.id);   // was this the one on the device?
+  store.profiles = store.profiles.filter(function(x){ return x.id!==p.id; });
+  if (store.editId===p.id) store.editId=null;
+  if (store.activeId===p.id) store.activeId=null;
+  ensureActive();
+  save(); render();
+  if (delActive && store.activeId && link.gatt && link.gatt.connected) sendActive();
 }
 function renderEditor(){
   var host=$("editorHost"); host.innerHTML="";
@@ -631,8 +633,10 @@ function renderEditor(){
   var warn=document.createElement("div"); warn.className="warnline"; warn.id="editWarn";
   form.appendChild(warn);
   var act=document.createElement("div"); act.className="actions";
-  act.innerHTML='<button type="button" class="ghost" data-a="dup">Duplicate</button>'+
+  act.innerHTML='<button type="button" class="ghost danger" data-a="del">Delete</button>'+
+    '<button type="button" class="ghost" data-a="dup">Duplicate</button>'+
     '<button type="button" class="primary" data-a="done">Done</button>';
+  act.querySelector('[data-a=del]').onclick=function(){ deleteProfile(p); };
   act.querySelector('[data-a=done]').onclick=function(){ var ed=store.profiles.filter(function(x){ return x.id===store.editId; })[0]; store.editId=null; render(); if(ed) maybeResync(ed); };
   act.querySelector('[data-a=dup]').onclick=function(){
     var copy=JSON.parse(JSON.stringify(p)); copy.id=Date.now()+""; copy.label=p.label+" copy";
