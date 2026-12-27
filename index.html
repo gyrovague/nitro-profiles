@@ -200,6 +200,12 @@
         <label>Muzzle velocity<select id="uMv"><option value="fps">fps</option><option value="m/s">m/s</option></select></label>
         <label>Sight height<select id="uSight"><option value="in">in</option><option value="mm">mm</option></select></label>
       </div>
+      <div class="setsub">Conditions units</div>
+      <div class="settings">
+        <label>Temperature<select id="setTemp"><option value="C">°C</option><option value="F">°F</option></select></label>
+        <label>Pressure<select id="setPress"><option value="hPa">hPa</option><option value="inHg">inHg</option></select></label>
+        <label>Wind speed<select id="setWind"><option value="mps">m/s</option><option value="mph">mph</option></select></label>
+      </div>
       <div class="setrow"><button id="btnExport" class="sm ghost">Export profiles</button><button id="btnImport" class="sm ghost">Import profiles</button><input id="importFile" type="file" accept="application/json,.json" style="display:none"></div>
       <div class="setrow"><button id="btnForget" class="sm ghost">Forget saved device(s)</button></div>
     </details>
@@ -454,6 +460,13 @@ function uFmt(v,pr){ if(!isFinite(v)) return ""; var s=v.toFixed(pr); return s.i
 function uUnit(key){ var u=UCONV[key]; return (store.inputUnits[key]||u.base); }
 function uDisp(key,canon){ var u=UCONV[key], alt=uUnit(key)===u.alt; return uFmt(alt?canon*u.f:canon, alt?u.pa:u.pb); }
 function uStore(key,disp){ var u=UCONV[key]; return uUnit(key)===u.alt ? disp/u.f : disp; }
+// Conditions unit conversions (canonical: tempC °C, presshPa hPa, windMps m/s).
+var CCONV = {
+  tempC:    {k:"temp",     name:"Temperature", baseU:"°C",  altU:"°F",   alt:"F",    pb:1, pa:1, to:function(c){return c*9/5+32;},     from:function(v){return (v-32)*5/9;}},
+  presshPa: {k:"pressure", name:"Pressure",    baseU:"hPa", altU:"inHg", alt:"inHg", pb:0, pa:2, to:function(h){return h/33.8638867;}, from:function(v){return v*33.8638867;}},
+  windMps:  {k:"wind",     name:"Wind",        baseU:"m/s", altU:"mph",  alt:"mph",  pb:1, pa:1, to:function(m){return m/0.44704;},    from:function(v){return v*0.44704;}}
+};
+function cIsAlt(cc){ return store.condUnits[cc.k]===cc.alt; }
 var COND = [
   ["tempC","Temperature (°C)"],["presshPa","Pressure (hPa)"],["humidity","Humidity (%)"],
   ["windMps","Wind (m/s)"],["windDir","Wind dir (°)"],["azimuth","Azimuth (°)"],
@@ -469,6 +482,7 @@ var store = {
   cond: load("nitro_cond", {tempC:15,presshPa:1013,humidity:50,windMps:0,windDir:0,azimuth:0,latitude:-34}),
   units: load("nitro_units", {vel:"fps", energy:"ftlb"}),
   inputUnits: load("nitro_inunits", {weight:"gr",diameter:"in",length:"in",mv:"fps",sight:"in"}),
+  condUnits: load("nitro_condunits", {temp:"C", pressure:"hPa", wind:"mps"}),
   activeId: load("nitro_active", null), selId: null, editId: null
 };
 function load(key, dflt){ try{ return JSON.parse(localStorage.getItem(key)) || dflt; }catch(e){ return dflt; } }
@@ -478,6 +492,7 @@ function save(){ try{
   localStorage.setItem("nitro_active", JSON.stringify(store.activeId));
   localStorage.setItem("nitro_units", JSON.stringify(store.units));
   localStorage.setItem("nitro_inunits", JSON.stringify(store.inputUnits));
+  localStorage.setItem("nitro_condunits", JSON.stringify(store.condUnits));
 }catch(e){} }
 
 // ---------- UI ----------
@@ -622,10 +637,16 @@ function renderWarn(){
 function renderCond(){
   var grid=$("condGrid"); grid.innerHTML="";
   COND.forEach(function(f){
+    var cc=CCONV[f[0]], alt=cc&&cIsAlt(cc);
     var wrap=document.createElement("label"); wrap.className="f";
-    var ctl=document.createElement("input"); ctl.inputMode="decimal"; ctl.value=store.cond[f[0]];
-    ctl.oninput=function(){ var v=parseFloat(ctl.value); store.cond[f[0]]=isNaN(v)?0:v; save(); };
-    wrap.appendChild(document.createTextNode(f[1])); wrap.appendChild(ctl);
+    var ctl=document.createElement("input"); ctl.inputMode="decimal";
+    ctl.value = cc ? uFmt(alt?cc.to(store.cond[f[0]]):store.cond[f[0]], alt?cc.pa:cc.pb) : store.cond[f[0]];
+    ctl.oninput=function(){
+      var v=parseFloat(ctl.value); if(isNaN(v)) v=0;
+      store.cond[f[0]] = (cc&&alt) ? cc.from(v) : v; save();
+    };
+    var label = cc ? (cc.name+" ("+(alt?cc.altU:cc.baseU)+")") : f[1];
+    wrap.appendChild(document.createTextNode(label)); wrap.appendChild(ctl);
     grid.appendChild(wrap);
   });
 }
@@ -814,6 +835,10 @@ function initSettings(){
   [["uWeight","weight"],["uDiameter","diameter"],["uLength","length"],["uMv","mv"],["uSight","sight"]].forEach(function(m){
     $(m[0]).value=store.inputUnits[m[1]];
     $(m[0]).onchange=function(){ store.inputUnits[m[1]]=$(m[0]).value; save(); render(); };
+  });
+  [["setTemp","temp"],["setPress","pressure"],["setWind","wind"]].forEach(function(m){
+    $(m[0]).value=store.condUnits[m[1]];
+    $(m[0]).onchange=function(){ store.condUnits[m[1]]=$(m[0]).value; save(); renderCond(); };
   });
   $("btnForget").onclick=async function(){
     if (!confirm("Forget saved rangefinder(s)? The app will show the picker and ask to pair again on the next connect.")) return;
