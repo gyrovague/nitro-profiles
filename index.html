@@ -133,8 +133,8 @@
   .settings label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--dim)}
   .settings select{font-size:16px}
   .setrow{padding:2px 0 10px}
-  .latrow{display:flex;gap:8px;align-items:stretch}
-  .latrow input{flex:1}
+  .condtools{display:flex;align-items:center;gap:10px;margin:2px 0 10px;flex-wrap:wrap}
+  .condtoolsnote{color:var(--dim);font-size:12px}
   .gpsbtn{flex:none;white-space:nowrap;padding:6px 12px}
   .setsub{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin:8px 0 2px}
   .mvtemp{margin-top:4px}
@@ -200,6 +200,10 @@
   <section>
     <details id="condBox">
       <summary>Conditions (sent with every profile)</summary>
+      <div class="condtools" id="condTools">
+        <button type="button" id="btnFetchCond" class="sm ghost gpsbtn">Fetch weather</button>
+        <span class="condtoolsnote">temp, pressure, humidity &amp; latitude, from your location</span>
+      </div>
       <div class="grid" id="condGrid"></div>
       <div class="hint">These are the atmospherics the rangefinder uses for its onboard
         solution. Set wind to 0 unless you want it baked in. Wind direction is where the
@@ -731,19 +735,35 @@ function renderWarn(){
   var el=$("editWarn"); if(!el||!p) return;
   var w=warnProfile(p); el.textContent = w? ("\u26a0 "+w) : "";
 }
-function gpsButton(){
-  var b=document.createElement("button"); b.type="button"; b.className="sm ghost gpsbtn"; b.textContent="Use GPS";
-  b.onclick=function(){
-    b.disabled=true; b.textContent="Locating\u2026";
-    navigator.geolocation.getCurrentPosition(function(pos){
-      store.cond.latitude = Math.round(pos.coords.latitude*10)/10; save(); renderCond();
-      toast("Latitude set from GPS ("+store.cond.latitude+"\u00b0)","good");
-    }, function(err){
-      b.disabled=false; b.textContent="Use GPS";
-      toast("Couldn't get location"+(err&&err.message?": "+err.message:""),"bad");
-    }, {enableHighAccuracy:false, timeout:10000, maximumAge:600000});
-  };
-  return b;
+// Fetch temp/pressure/humidity (+ latitude) from the phone's location via Open-Meteo
+// (free, no key, CORS-enabled). Wind is intentionally left out: auto wind speed with no
+// matching direction would skew every row, and the direction needs a compass heading.
+function fetchConditions(){
+  var b=$("btnFetchCond"); if(!b) return;
+  if(!navigator.geolocation){ toast("No location available on this device","bad"); return; }
+  var label="Fetch weather";
+  b.disabled=true; b.textContent="Locating\u2026";
+  function restore(){ b.disabled=false; b.textContent=label; }
+  navigator.geolocation.getCurrentPosition(function(pos){
+    var lat=pos.coords.latitude, lon=pos.coords.longitude;
+    store.cond.latitude=Math.round(lat*10)/10; save(); renderCond(); renderRangeCard();  // latitude applied now; the button lives outside the grid, so re-render won't disturb it
+    b.textContent="Fetching\u2026";
+    var url="https://api.open-meteo.com/v1/forecast?latitude="+lat.toFixed(4)+"&longitude="+lon.toFixed(4)+"&current=temperature_2m,relative_humidity_2m,surface_pressure";
+    fetch(url).then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }).then(function(d){
+      var c=d&&d.current; if(!c) throw new Error("no data");
+      if(isFinite(c.temperature_2m))       store.cond.tempC    = Math.round(c.temperature_2m*10)/10;
+      if(isFinite(c.relative_humidity_2m)) store.cond.humidity = Math.round(c.relative_humidity_2m);
+      if(isFinite(c.surface_pressure))     store.cond.presshPa = Math.round(c.surface_pressure*10)/10;  // station (absolute) pressure, the ballistics input \u2014 not sea-level
+      save(); renderCond(); renderRangeCard(); restore();
+      toast("Conditions updated from local weather","good");
+    }).catch(function(e){
+      restore();                                     // latitude already set & shown; weather is the only part that failed
+      toast("Latitude set; couldn't fetch weather"+(navigator.onLine?"":" (offline)"),"");
+    });
+  }, function(err){
+    restore();
+    toast("Couldn't get location"+(err&&err.message?": "+err.message:""),"bad");
+  }, {enableHighAccuracy:false, timeout:10000, maximumAge:600000});
 }
 /* ---------- Range card: independent point-mass G1/G7 trajectory ----------
    SI internally; profile stored imperial-ish. An estimate, not the device's own solver. */
@@ -909,13 +929,7 @@ function renderCond(){
     };
     var label = cc ? (cc.name+" ("+(alt?cc.altU:cc.baseU)+")") : f[1];
     wrap.appendChild(document.createTextNode(label));
-    if (f[0]==="latitude" && navigator.geolocation){
-      var latrow=document.createElement("div"); latrow.className="latrow";
-      latrow.appendChild(ctl); latrow.appendChild(gpsButton());
-      wrap.appendChild(latrow);
-    } else {
-      wrap.appendChild(ctl);
-    }
+    wrap.appendChild(ctl);
     grid.appendChild(wrap);
   });
 }
@@ -1163,6 +1177,7 @@ function init(){
   $("pairConfirm").onclick = onPairConfirm;
   $("pairAgain").onclick   = onPairAgain;
   $("pairSkip").onclick    = onPairSkip;
+  if ($("btnFetchCond")){ $("btnFetchCond").onclick = fetchConditions; if (!navigator.geolocation){ var ct=$("condTools"); if (ct) ct.style.display="none"; } }
   initSettings();            // settings, import/export and forget-device wiring
   $("rangeBox").addEventListener("toggle", renderRangeCard);
   ensureActive(); renderCond(); render(); setConn(false);
