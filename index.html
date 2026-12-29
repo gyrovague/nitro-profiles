@@ -810,10 +810,12 @@ function rcUnits(distUnit){
 function rcVel(vFps,U){ return Math.round(U.velMps?vFps*0.3048:vFps); }
 function rcEn(eFtlb,U){ return Math.round(U.enJ?eFtlb*1.35582:eFtlb); }
 function rcHoldToU(v,fromU,toU){ return fromU===toU?v:(toU==="moa"?v*3.437746:v/3.437746); }
+function rcUD(v){ return (v>=0?"U":"D")+Math.abs(v).toFixed(1); }   // elevation hold
+function rcLR(v){ return (v>=0?"R":"L")+Math.abs(v).toFixed(1); }   // windage hold
 function rcCells(r,U){
   return [ (r.dropM*U.dropK).toFixed(1),
-           ((U.holdU==="moa")?r.holdMoa:r.holdMil).toFixed(1),
-           ((U.holdU==="moa")?r.holdWMoa:r.holdWMil).toFixed(1),
+           rcUD((U.holdU==="moa")?r.holdMoa:r.holdMil),
+           rcLR((U.holdU==="moa")?r.holdWMoa:r.holdWMil),
            r.tof.toFixed(2), String(rcVel(r.vFps,U)), String(rcEn(r.eFtlb,U)) ];
 }
 function rcLaserValid(){ return !!(lastShotF && isFinite(+lastShotF[0]) && (+lastShotF[0])>0 && lastShotProfileId===store.activeId); }
@@ -847,8 +849,8 @@ function renderRangeCard(){
         dW=rcHoldToU(-parseFloat(lastShotF[3]), dvU, U.holdU),
         dT=parseFloat(lastShotF[4]), dV=parseFloat(lastShotF[6]), dE=parseFloat(lastShotF[5]);
     h+='<tr class="rc-dev"><td>device</td><td>'+dash+'</td>'+
-       '<td>'+(isFinite(dH)?dH.toFixed(1):dash)+'</td>'+
-       wc(isFinite(dW)?dW.toFixed(1):dash)+
+       '<td>'+(isFinite(dH)?rcUD(dH):dash)+'</td>'+
+       wc(isFinite(dW)?rcLR(dW):dash)+
        '<td>'+(isFinite(dT)?dT.toFixed(2):dash)+'</td>'+
        '<td>'+(isFinite(dV)?rcVel(dV,U):dash)+'</td>'+
        '<td>'+(isFinite(dE)?rcEn(dE,U):dash)+'</td></tr>';
