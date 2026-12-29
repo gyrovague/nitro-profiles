@@ -526,6 +526,12 @@ function warnProfile(p){
   return null;
 }
 var pendingEditorScroll=null;
+var preEditScrollY=null;
+function restorePreEditScroll(){
+  if(preEditScrollY==null) return;
+  var y=preEditScrollY; preEditScrollY=null;
+  requestAnimationFrame(function(){ window.scrollTo(0,y); });
+}
 function updateCardSummary(p){
   var card=$("plist").querySelector('.card[data-pid="'+p.id+'"]');
   if(!card) return;
@@ -558,7 +564,13 @@ function renderList(){
     card.querySelector(".spec").textContent = specLine(p);
     var useBtn=card.querySelector('[data-a=use]');
     if (useBtn && !isActive) useBtn.onclick = function(){ activateProfile(p); };
-    card.querySelector('[data-a=edit]').onclick = function(){ var opening=store.editId!==p.id; store.editId=opening?p.id:null; if(opening)pendingEditorScroll=p.id; render(); };
+    card.querySelector('[data-a=edit]').onclick = function(){
+      var opening=store.editId!==p.id;
+      if(opening){ preEditScrollY=window.scrollY; store.editId=p.id; pendingEditorScroll=p.id; }
+      else { store.editId=null; }
+      render();
+      if(!opening) restorePreEditScroll();
+    };
     var upBtn=card.querySelector('[data-a=up]'); if(upBtn) upBtn.onclick=function(){ moveProfile(p.id,-1); };
     var dnBtn=card.querySelector('[data-a=down]'); if(dnBtn) dnBtn.onclick=function(){ moveProfile(p.id,1); };
     host.appendChild(card);
@@ -647,7 +659,7 @@ function buildEditor(p){
     '<button type="button" class="ghost" data-a="dup">Duplicate</button>'+
     '<button type="button" class="primary" data-a="done">Done</button>';
   act.querySelector('[data-a=del]').onclick=function(){ deleteProfile(p); };
-  act.querySelector('[data-a=done]').onclick=function(){ var ed=store.profiles.filter(function(x){ return x.id===store.editId; })[0]; store.editId=null; render(); if(ed) maybeResync(ed); };
+  act.querySelector('[data-a=done]').onclick=function(){ var ed=store.profiles.filter(function(x){ return x.id===store.editId; })[0]; store.editId=null; render(); restorePreEditScroll(); if(ed) maybeResync(ed); };
   act.querySelector('[data-a=dup]').onclick=function(){
     var copy=JSON.parse(JSON.stringify(p)); copy.id=Date.now()+""; copy.label=p.label+" copy";
     store.profiles.push(copy); store.editId=copy.id; ensureActive(); save(); render();
