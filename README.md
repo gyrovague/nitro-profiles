@@ -138,7 +138,7 @@ most reliable option.
    zero distance out to 5× zero: drop, come-up hold and wind drift (MIL/MOA), time of
    flight, velocity and energy per row (wind drift uses the Conditions wind speed and
    direction, lag-time model). It also shows a row for your **last lasered range** (only while
-   it matches the active profile) with *our* solution beside the *device's* own — a
+   it matches the active profile) with *this app's* solution beside the *device's* own — a
    quick side-by-side check — and a **custom distance** box for any range you type in.
    It's an independent G1/G7 point-mass estimate (humid-air density and speed of sound
    taken from Conditions). In testing, its elevation **and** wind holds matched the
