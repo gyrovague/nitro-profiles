@@ -118,8 +118,9 @@ most reliable option.
 5. **Conditions** — the atmospherics sent with every profile (set wind to 0 unless
    you want it baked into the onboard solution).
 6. **Range card** — a modelled trajectory table for the active profile, from half its
-   zero distance out to 5× zero: drop, come-up hold (MIL/MOA), time of flight, velocity
-   and energy per row. It also shows a row for your **last lasered range** (only while
+   zero distance out to 5× zero: drop, come-up hold and wind drift (MIL/MOA), time of
+   flight, velocity and energy per row (wind drift uses the Conditions wind speed and
+   direction, lag-time model). It also shows a row for your **last lasered range** (only while
    it matches the active profile) with *our* solution beside the *device's* own — a
    quick side-by-side check — and a **custom distance** box for any range you type in.
    It's an independent G1/G7 point-mass estimate (humid-air density and speed of sound
@@ -171,12 +172,13 @@ reorderable profiles; a single *active* profile that syncs on connect and re-syn
 after edits; auto-reconnect to a known device; first-time PIN pairing with remembered
 devices; a live range panel showing the device's firing solution; configurable readout
 units; and a **range card** — an independent G1/G7 point-mass solver tabulating drop,
-MIL/MOA hold, time of flight, velocity and energy for the active profile, with rows for
+MIL/MOA elevation hold and wind drift, time of flight, velocity and energy for the
+active profile, with rows for
 the last lasered range (side-by-side with the device's own solution) and any custom
 distance. The rangefinder also does its own onboard solution from what you send.
 
 **Later ideas:** full iOS install (depends on Web Bluetooth reaching Safari; for now
-iOS runs in Bluefy); wind and spin drift in the range card; support for more AB
+iOS runs in Bluefy); spin drift and Coriolis in the range card; support for more AB
 Ultralite Bushnell devices.
 
 A companion command-line tool (`nitro_sync.py`, Python + [bleak]) does the same from
