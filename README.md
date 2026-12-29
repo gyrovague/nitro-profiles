@@ -119,7 +119,9 @@ most reliable option.
 
 ## Using it
 
-1. Switch the rangefinder to **AbU** mode and press **Fire** to wake it.
+1. Switch the rangefinder to **AbU** mode (Applied Ballistics Ultralite — the device's
+   mode that runs its on-board solver and enables the Bluetooth link) and press
+   **Fire** to wake it.
 2. Tap **Connect**. The app derives the unlock code from the device's name, unlocks,
    and confirms by reading the device back. If you've connected this rangefinder
    before, it reconnects automatically — no device picker.
