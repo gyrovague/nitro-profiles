@@ -74,8 +74,11 @@ Open **https://gyrovague.github.io/nitro-profiles/** on your phone — that's th
    mode that runs its on-board solver and enables the Bluetooth link) and press
    **Fire** to wake it.
 2. Tap **Connect**. The app derives the unlock code from the device's name, unlocks,
-   and confirms by reading the device back. If you've connected this rangefinder
-   before, it reconnects automatically — no device picker.
+   and confirms by reading the device back. The **first** time you connect a device (or
+   after a factory reset) it also pairs — the rangefinder shows a short PIN and the app
+   asks you to type it in, confirming the device is in your hands. After that the device
+   is remembered and reconnects automatically with no picker and no PIN, though
+   **Pair…** stays available for a manual re-pair.
 3. **Profiles** — Add / Edit / Duplicate / Delete, each stored independently in the
    browser. Tap **Set active** to make a profile the one loaded on the rangefinder;
    the active profile is highlighted and marked *active*. It is sent automatically on
@@ -108,10 +111,6 @@ Open **https://gyrovague.github.io/nitro-profiles/** on your phone — that's th
    velocity fps / m/s). Profiles are always stored in the device's native units, so
    changing display units never alters what the rangefinder receives. Zero range keeps
    its own m/yd selector in the editor. *Forget paired device(s)* also lives here.
-8. **Pairing** — only needed the first time you use a device (or after a factory
-   reset): the rangefinder shows a short PIN and the app asks you to type it in, to
-   confirm the device is in your hands. Paired devices are remembered, so it won't ask
-   again; **Pair…** stays available as a manual re-pair.
 
 Range and the MIL/MOA holds follow the rangefinder's own unit settings — the app
 reads them from the device and never overrides them.
