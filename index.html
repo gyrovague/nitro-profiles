@@ -93,14 +93,17 @@
   .toast.show{opacity:1}
   .toast.bad{border-color:var(--bad)} .toast.good{border-color:var(--good)}
   .hint{color:var(--dim);font-size:12.5px;margin:6px 2px 0}
-  table.rcard{width:100%;border-collapse:collapse;font-size:13px;margin-top:2px}
-  table.rcard th,table.rcard td{padding:5px 4px;text-align:right}
+  table.rcard{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:2px}
+  table.rcard th,table.rcard td{padding:4px 3px;text-align:right}
   table.rcard th:first-child,table.rcard td:first-child{text-align:left}
   table.rcard thead th{color:var(--dim);font-weight:600;font-size:11px;border-bottom:1px solid var(--line)}
   table.rcard thead th span{font-weight:400;color:var(--dim);font-size:10px}
   table.rcard tbody td{font-variant-numeric:tabular-nums}
   table.rcard tbody tr:nth-child(odd){background:rgba(255,255,255,.035)}
-  .rc-head{color:var(--dim);font-size:12px;margin:2px 0 8px}
+  .rc-head{color:var(--dim);font-size:12px;margin:2px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .rc-holdsel{white-space:nowrap}
+  .rc-ht{font-size:11px;padding:2px 8px;border-radius:6px;margin-left:4px}
+  .rc-ht.on{background:var(--accent);border-color:var(--accent);color:#06101d;font-weight:600}
   .warnline{color:var(--warn);font-size:12.5px;margin-top:8px}
   .shot-main{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   .shot-range{display:flex;align-items:baseline;gap:4px}
@@ -752,8 +755,10 @@ function solveTrajectory(p,cond){
   var o=run(theta,dists,maxM);
   var yd=(p.zeroUnit==="yd");
   var rows=o.map(function(r){
+    var holdRad=(-r.y)/r.dist;                       // drop over distance = angular come-up (rad)
     return { dist: yd? r.dist/0.9144 : r.dist,
              drop: yd? (-r.y)*39.3700787 : (-r.y)*100,
+             holdMil: holdRad*1000, holdMoa: holdRad*3437.74677,
              tof: r.tof, vFps: r.vMps/0.3048,
              eFtlb: 0.5*massKg*r.vMps*r.vMps*0.73756215 };
   });
@@ -770,15 +775,22 @@ function renderRangeCard(){
   var sol=ap?solveTrajectory(ap,store.cond):null;
   if(!sol||!sol.rows.length){ host.innerHTML='<div class="empty">Set a valid zero, muzzle velocity and BC on the active profile to see a range card.</div>'; return; }
   var velMps=store.units.vel==="mps", enJ=store.units.energy==="J",
-      velLab=velMps?"m/s":"fps", enLab=enJ?"J":"ft\u00b7lb";
-  var h='<div class="rc-head">'+rcEsc(ap.label)+' \u00b7 '+ap.drag+' \u00b7 zero '+rcEsc(ap.zero+ap.zeroUnit)+'</div>';
-  h+='<table class="rcard"><thead><tr><th>Dist<br><span>'+sol.distUnit+'</span></th><th>Drop<br><span>'+sol.dropUnit+'</span></th><th>TOF<br><span>s</span></th><th>Vel<br><span>'+velLab+'</span></th><th>E<br><span>'+enLab+'</span></th></tr></thead><tbody>';
+      velLab=velMps?"m/s":"fps", enLab=enJ?"J":"ft\u00b7lb",
+      holdU=(store.units.hold==="moa")?"moa":"mil", holdLab=holdU.toUpperCase();
+  var h='<div class="rc-head"><span>'+rcEsc(ap.label)+' \u00b7 '+ap.drag+' \u00b7 zero '+rcEsc(ap.zero+ap.zeroUnit)+'</span>'+
+        '<span class="rc-holdsel">hold '+
+          '<button type="button" class="rc-ht'+(holdU==="mil"?" on":"")+'" data-h="mil">MIL</button>'+
+          '<button type="button" class="rc-ht'+(holdU==="moa"?" on":"")+'" data-h="moa">MOA</button>'+
+        '</span></div>';
+  h+='<table class="rcard"><thead><tr><th>Dist<br><span>'+sol.distUnit+'</span></th><th>Drop<br><span>'+sol.dropUnit+'</span></th><th>Hold<br><span>'+holdLab+'</span></th><th>TOF<br><span>s</span></th><th>Vel<br><span>'+velLab+'</span></th><th>E<br><span>'+enLab+'</span></th></tr></thead><tbody>';
   sol.rows.forEach(function(r){
-    var v=velMps?r.vFps*0.3048:r.vFps, e=enJ?r.eFtlb*1.35582:r.eFtlb;
-    h+='<tr><td>'+Math.round(r.dist)+'</td><td>'+r.drop.toFixed(1)+'</td><td>'+r.tof.toFixed(2)+'</td><td>'+Math.round(v)+'</td><td>'+Math.round(e)+'</td></tr>';
+    var v=velMps?r.vFps*0.3048:r.vFps, e=enJ?r.eFtlb*1.35582:r.eFtlb, hold=(holdU==="moa")?r.holdMoa:r.holdMil;
+    h+='<tr><td>'+Math.round(r.dist)+'</td><td>'+r.drop.toFixed(1)+'</td><td>'+hold.toFixed(1)+'</td><td>'+r.tof.toFixed(2)+'</td><td>'+Math.round(v)+'</td><td>'+Math.round(e)+'</td></tr>';
   });
   h+='</tbody></table>';
   host.innerHTML=h;
+  var hb=host.querySelectorAll(".rc-ht");
+  for(var i=0;i<hb.length;i++){ (function(b){ b.onclick=function(){ store.units.hold=b.getAttribute("data-h"); save(); renderRangeCard(); }; })(hb[i]); }
 }
 function renderCond(){
   var grid=$("condGrid"); grid.innerHTML="";
