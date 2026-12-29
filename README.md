@@ -60,7 +60,8 @@ Open **https://gyrovague.github.io/nitro-profiles/** on your phone — that's th
 
 - **Android** — in **Chrome** (Web Bluetooth is built in).
 - **iPhone / iPad** — in **Bluefy** (a Web Bluetooth browser; Safari does not
-  support Web Bluetooth).
+  support Web Bluetooth unless you add the **beacio** extension from the App Store —
+  see [Offline use on iPhone](#offline-use-on-iphone-field-use)).
 
 Everything below is only if you want to run your own copy.
 
