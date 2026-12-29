@@ -729,7 +729,7 @@ function buildEditor(p){
 function renderWarn(){
   var p = store.profiles.filter(function(x){ return x.id===store.editId; })[0];
   var el=$("editWarn"); if(!el||!p) return;
-  var w=warnProfile(p); el.textContent = w? ("⚠ "+w) : "";
+  var w=warnProfile(p); el.textContent = w? ("\u26a0 "+w) : "";
 }
 function gpsButton(){
   var b=document.createElement("button"); b.type="button"; b.className="sm ghost gpsbtn"; b.textContent="Use GPS";
@@ -769,6 +769,7 @@ function solveTrajectory(p,cond){
   function run(theta,sampleAt,maxDist){
     var x=0,y=-sightM,vx=v0*Math.cos(theta),vy=v0*Math.sin(theta),t=0,si=0,out=[];
     while(si<sampleAt.length && x<=maxDist+dx && vx>1e-3){
+      // RK2 (midpoint) step; dt sized so each step advances ~dx down-range
       var px=x,py=y,pt=t,pvx=vx,pvy=vy;
       var dt=dx/vx, a1=accel(vx,vy), vxm=vx+a1[0]*dt/2, vym=vy+a1[1]*dt/2, a2=accel(vxm,vym);
       var nvx=vx+a2[0]*dt, nvy=vy+a2[1]*dt;
@@ -782,6 +783,7 @@ function solveTrajectory(p,cond){
     return out;
   }
   function yAtZero(th){ var o=run(th,[zeroM],zeroM); return o.length?o[0].y:-1e9; }
+  // Launch angle for a wind-free zero: bracket it (lo = barrel down, hi = barrel up), then bisect to the aim point.
   var lo=-0.03,hi=0.05,flo=yAtZero(lo),fhi=yAtZero(hi),g=0;
   while(flo>0&&g<30){ lo-=0.03; flo=yAtZero(lo); g++; }
   while(fhi<0&&g<60){ hi+=0.05; fhi=yAtZero(hi); g++; }
@@ -883,7 +885,7 @@ function updateCustomRow(){
   var m=(traj.distUnit==="yd")?val*0.9144:val, s=traj.sample([m])[0];
   if(!s){ clear(); return; }
   var c=rcCells(s, rcUnits(traj.distUnit));
-  [["rcCd",0],["rcCh",1],["rcCw",2],["rcCt",3],["rcCv",4],["rcCe",5]].forEach(function(m){ var el=$(m[0]); if(el) el.textContent=c[m[1]]; });
+  [["rcCd",0],["rcCh",1],["rcCw",2],["rcCt",3],["rcCv",4],["rcCe",5]].forEach(function(cell){ var el=$(cell[0]); if(el) el.textContent=c[cell[1]]; });
 }
 function renderCond(){
   var grid=$("condGrid"); grid.innerHTML="";
@@ -934,7 +936,7 @@ function showShot(f){
   $("shotRange").textContent=isFinite(rangeDisp)?rangeDisp.toFixed(1):"-";
   $("shotRangeU").textContent=ru;
   $("shotElev").textContent=hold(-elev,"U","D");   // device uses up-positive (raw is negated)
-  $("shotWind").textContent=hold(-wind,"R","L");   // L/R same convention - unverified until there is wind
+  $("shotWind").textContent=hold(-wind,"R","L");   // device uses right-positive (raw negated); R/L verified against the device in wind
   $("shotProfile").textContent=activeProfile()?activeProfile().label:"";
   var velMps=store.units.vel==="mps", velDisp=velMps?vel*0.3048:vel, velLab=velMps?"m/s":"fps";
   var enJ=store.units.energy==="J", enDisp=enJ?energy*1.35582:energy, enLab=enJ?"J":"ft\u00b7lb";
@@ -985,7 +987,7 @@ async function onConnect(){
     toast(e.message==="timeout" ? "No reply — is it paired? Try Pair…" : "Connect failed: "+e.message, "bad");
     link.disconnect();
   }
-};
+}
 var pairPin=null, pairResolve=null;
 function startPairing(){
   return new Promise(function(resolve){
@@ -1008,7 +1010,7 @@ function onPairConfirm(){
   var v=($("pairInput").value||"").trim();
   if (pairPin!=null && v===String(pairPin)){ log("Paired (confirmed)"); toast("Paired \u2713","good"); endPairing(true); }
   else { toast("That doesn't match the rangefinder \u2014 try Show again","bad"); }
-};
+}
 function onPairAgain(){ if(pairPin!=null) link.pair(pairPin).catch(function(e){ log("! pair: "+e.message); }); }
 function onPairSkip(){ log("Pairing skipped"); endPairing(false); }
 
@@ -1017,7 +1019,7 @@ async function onPair(){
   link.stopKeepalive();
   await startPairing();
   if (link.gatt && link.gatt.connected) link.startKeepalive();
-};
+}
 function activeProfile(){ return store.profiles.filter(function(x){ return x.id===store.activeId; })[0] || store.profiles[0]; }
 
 function ensureActive(){
@@ -1068,7 +1070,7 @@ async function sendActive(){
 }
 function onAdd(){
   var p=blankProfile(); store.profiles.push(p); store.editId=p.id; pendingEditorScroll=p.id; ensureActive(); save(); render();
-};
+}
 
 function legacyCopy(txt){
   try{ var ta=document.createElement("textarea"); ta.value=txt; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.focus(); ta.select(); var ok=document.execCommand("copy"); document.body.removeChild(ta); return ok; }catch(e){ return false; }
