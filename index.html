@@ -244,6 +244,10 @@
         <label>Pressure<select id="setPress"><option value="hPa">hPa</option><option value="inHg">inHg</option></select></label>
         <label>Wind speed<select id="setWind"><option value="mps">m/s</option><option value="kmh">km/h</option><option value="mph">mph</option><option value="kts">kts</option></select></label>
       </div>
+      <div class="setsub">Connection</div>
+      <div class="settings">
+        <label>Auto-disconnect<select id="setIdle"><option value="0">Off</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option></select></label>
+      </div>
       <div class="setrow"><button id="btnExport" class="sm ghost">Export profiles</button><button id="btnImport" class="sm ghost">Import profiles</button><input id="importFile" type="file" accept="application/json,.json" style="display:none"></div>
       <div class="setrow"><button id="btnForget" class="sm ghost">Forget saved device(s)</button></div>
     </details>
@@ -364,7 +368,7 @@ Link.prototype.onData = function(ev){
     var msg = line.slice(c);
     if (msg === ":A+") continue;                 // heartbeat
     if (msg.indexOf(":BS,")===0){ var bsp=msg.split(","); this.deviceBS=bsp.slice(1,bsp.length-1).join(","); }
-    if (msg.indexOf(":SL,")===0){ this.lastShotAt=Date.now(); var slp=msg.split(","); if(slp.length>=8){ showShot(slp.slice(1,8)); lastShotProfileId=store.activeId; renderRangeCard(); } }
+    if (msg.indexOf(":SL,")===0){ this.lastShotAt=Date.now(); var slp=msg.split(","); if(slp.length>=8){ showShot(slp.slice(1,8)); lastShotProfileId=store.activeId; renderRangeCard(); resetIdle(); } }
     if (msg !== ":AK") log("< " + msg);          // acks are reported via sendAcked; skip the spam
     var kept = [];
     for (var w=0; w<this.waiters.length; w++){
@@ -536,7 +540,8 @@ var store = {
   inputUnits: load("nitro_inunits", {weight:"gr",diameter:"in",length:"in",mv:"fps",sight:"in"}),
   condUnits: load("nitro_condunits", {temp:"C", pressure:"hPa", wind:"mps"}),
   activeId: load("nitro_active", null), selId: null, editId: null,
-  rcCustom: load("nitro_rccustom","")
+  rcCustom: load("nitro_rccustom",""),
+  idleMin: load("nitro_idlemin", 10)
 };
 function load(key, dflt){ try{ return JSON.parse(localStorage.getItem(key)) || dflt; }catch(e){ return dflt; } }
 function save(){ try{
@@ -547,6 +552,7 @@ function save(){ try{
   localStorage.setItem("nitro_inunits", JSON.stringify(store.inputUnits));
   localStorage.setItem("nitro_condunits", JSON.stringify(store.condUnits));
   localStorage.setItem("nitro_rccustom", JSON.stringify(store.rcCustom));
+  localStorage.setItem("nitro_idlemin", JSON.stringify(store.idleMin));
 }catch(e){} }
 
 // ---------- UI ----------
@@ -945,8 +951,17 @@ function setConn(on){
     $("connInfo").textContent = "Press Fire on the rangefinder, then Connect";
   }
 }
-function onDisconnect(){ link.stopKeepalive(); if(pairResolve){ endPairing(false); } var manual=link.manualDisconnect; link.manualDisconnect=false; log(manual ? "** disconnected (by you) **" : "** disconnected -- link lost **"); setConn(false); toast(manual ? "Disconnected" : "Connection lost"); }
+function onDisconnect(){ clearTimeout(idleTimer); link.stopKeepalive(); if(pairResolve){ endPairing(false); } var idle=link.idleDisconnect, manual=link.manualDisconnect; link.manualDisconnect=false; link.idleDisconnect=false; log(idle ? "** disconnected -- idle timeout **" : (manual ? "** disconnected (by you) **" : "** disconnected -- link lost **")); setConn(false); toast(idle ? "Disconnected (idle)" : (manual ? "Disconnected" : "Connection lost")); }
 
+var idleTimer=null;
+function resetIdle(){                       // restart the no-activity timer on any user action
+  clearTimeout(idleTimer);
+  var mins=parseFloat(store.idleMin);
+  if(!(mins>0) || !(link.gatt && link.gatt.connected)) return;
+  idleTimer=setTimeout(function(){
+    if(link.gatt && link.gatt.connected){ link.idleDisconnect=true; log("** auto-disconnect: idle "+mins+" min **"); link.disconnect(); }
+  }, mins*60000);
+}
 async function onConnect(){
   if (link.gatt && link.gatt.connected){ link.disconnect(); return; }
   if (!navigator.bluetooth){ toast("This browser has no Web Bluetooth. Use Chrome (Android) or Bluefy (iOS).","bad"); return; }
@@ -960,6 +975,7 @@ async function onConnect(){
     link.startKeepalive();                               // hold the link right away
     if (link.dev && !isPaired(link.dev)){ log("New rangefinder \u2014 confirm pairing"); link.stopKeepalive(); await startPairing(); if (link.gatt && link.gatt.connected) link.startKeepalive(); }
     sendActive();
+    resetIdle();
   }catch(e){
     log("! "+e.message);
     toast(e.message==="timeout" ? "No reply — is it paired? Try Pair…" : "Connect failed: "+e.message, "bad");
@@ -1012,7 +1028,7 @@ function maybeResync(p){
   clearTimeout(resyncTimer);
   resyncTimer=setTimeout(function(){
     if (resyncing){ maybeResync(p); return; }         // a send is in flight -- retry shortly
-    resyncing=true;
+    resyncing=true; resetIdle();
     log("Re-syncing \""+p.label+"\" (edited)");
     link.sendProfile(p, store.cond).then(
       function(){ toast("Re-synced \""+p.label+"\"","good"); },
@@ -1044,6 +1060,7 @@ async function sendActive(){
     await link.sendProfile(p, store.cond);
     toast("Sent \""+p.label+"\"","good");
   }catch(e){ log("! send: "+e.message); toast("Send failed: "+e.message,"bad"); }
+  resetIdle();
 }
 function onAdd(){
   var p=blankProfile(); store.profiles.push(p); store.editId=p.id; pendingEditorScroll=p.id; ensureActive(); save(); render();
@@ -1093,6 +1110,7 @@ function importData(file){
 function initSettings(){
   $("setVel").value=store.units.vel; $("setEnergy").value=store.units.energy;
   $("setHold").value=store.units.hold||"mil"; $("setDrop").value=store.units.drop||"auto";
+  $("setIdle").value=String(store.idleMin);
   $("btnExport").onclick=exportData;
   $("btnImport").onclick=function(){ $("importFile").click(); };
   $("importFile").onchange=function(){ if(this.files&&this.files[0]) importData(this.files[0]); this.value=""; };
@@ -1100,6 +1118,7 @@ function initSettings(){
   $("setEnergy").onchange=function(){ store.units.energy=$("setEnergy").value; save(); refreshShot(); renderRangeCard(); };
   $("setHold").onchange=function(){ store.units.hold=$("setHold").value; save(); renderRangeCard(); };
   $("setDrop").onchange=function(){ store.units.drop=$("setDrop").value; save(); renderRangeCard(); };
+  $("setIdle").onchange=function(){ store.idleMin=parseFloat($("setIdle").value)||0; save(); resetIdle(); };
   [["uWeight","weight"],["uDiameter","diameter"],["uLength","length"],["uMv","mv"],["uSight","sight"]].forEach(function(m){
     $(m[0]).value=store.inputUnits[m[1]];
     $(m[0]).onchange=function(){ store.inputUnits[m[1]]=$(m[0]).value; save(); render(); };
