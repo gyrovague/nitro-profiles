@@ -223,6 +223,6 @@ unlock-code derivation generalises beyond the Nitro.
 
 ## License
 
-MIT. See `LICENSE`. Use at your own risk; see the safety note above.
+MIT No Attribution (MIT-0). See [LICENSE](LICENSE). Use at your own risk; see the safety note above.
 
 [bleak]: https://github.com/hbldh/bleak
