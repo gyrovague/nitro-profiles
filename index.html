@@ -179,7 +179,6 @@
       <button id="btnAdd" class="sm">+ Add</button>
     </div>
     <div id="plist" class="plist"></div>
-    <div id="editorHost"></div>
   </section>
 
   <section>
@@ -526,6 +525,15 @@ function warnProfile(p){
   if (p.drag==="G7" && p.bc > 0.45) return "BC "+p.bc+" is high for G7 — is it a G1 value?";
   return null;
 }
+var pendingEditorScroll=null;
+function updateCardSummary(p){
+  var card=$("plist").querySelector('.card[data-pid="'+p.id+'"]');
+  if(!card) return;
+  var isActive = p.id===(activeProfile()?activeProfile().id:null);
+  var nm=card.querySelector(".nm"); nm.textContent=p.label;
+  if(isActive) nm.insertAdjacentHTML("beforeend", ' <span class="badge">active</span>');
+  var spec=card.querySelector(".spec"); if(spec) spec.textContent=specLine(p);
+}
 function renderList(){
   var host=$("plist"); host.innerHTML="";
   if (!store.profiles.length){ host.innerHTML='<div class="empty">No profiles yet. Tap "+ Add" to create one; the first one becomes active automatically.</div>'; return; }
@@ -533,6 +541,7 @@ function renderList(){
     var card=document.createElement("div");
     var isActive = p.id===(activeProfile()?activeProfile().id:null);
     card.className="card"+(isActive?" sel":"");
+    card.setAttribute("data-pid", p.id);
     card.innerHTML =
       '<div class="ord">'+
         '<button class="sm ghost ordbtn" data-a="up"'+(idx===0?' disabled':'')+'>\u25b2</button>'+
@@ -549,10 +558,14 @@ function renderList(){
     card.querySelector(".spec").textContent = specLine(p);
     var useBtn=card.querySelector('[data-a=use]');
     if (useBtn && !isActive) useBtn.onclick = function(){ activateProfile(p); };
-    card.querySelector('[data-a=edit]').onclick = function(){ store.editId=(store.editId===p.id?null:p.id); render(); };
+    card.querySelector('[data-a=edit]').onclick = function(){ var opening=store.editId!==p.id; store.editId=opening?p.id:null; if(opening)pendingEditorScroll=p.id; render(); };
     var upBtn=card.querySelector('[data-a=up]'); if(upBtn) upBtn.onclick=function(){ moveProfile(p.id,-1); };
     var dnBtn=card.querySelector('[data-a=down]'); if(dnBtn) dnBtn.onclick=function(){ moveProfile(p.id,1); };
     host.appendChild(card);
+    if (store.editId===p.id){
+      var ed=buildEditor(p); host.appendChild(ed);
+      if(pendingEditorScroll===p.id){ pendingEditorScroll=null; setTimeout(function(){ ed.scrollIntoView({behavior:"smooth",block:"nearest"}); },50); }
+    }
   });
 }
 function buildMvTempSection(p){
@@ -595,10 +608,7 @@ function deleteProfile(p){
   save(); render();
   if (delActive && store.activeId && link.gatt && link.gatt.connected) sendActive();
 }
-function renderEditor(){
-  var host=$("editorHost"); host.innerHTML="";
-  var p = store.profiles.filter(function(x){ return x.id===store.editId; })[0];
-  if (!p) return;
+function buildEditor(p){
   var form=document.createElement("form"); form.className="editor";
   var grid=document.createElement("div"); grid.className="grid";
   FIELDS.forEach(function(f){
@@ -622,7 +632,7 @@ function renderEditor(){
         var raw=parseFloat(ctl.value||"0"); if(isNaN(raw)) raw=0;
         p[key] = UCONV[key] ? uStore(key,raw) : raw;
       } else { p[key]=ctl.value; }
-      renderWarn(); renderList(); save(); maybeResync(p);
+      renderWarn(); updateCardSummary(p); save(); maybeResync(p);
     };
     var labText = (type==="num" && UCONV[key]) ? (lab+" ("+uUnit(key)+")") : lab;
     wrap.appendChild(document.createTextNode(labText)); wrap.appendChild(ctl);
@@ -644,8 +654,8 @@ function renderEditor(){
   };
   form.appendChild(act);
   form.onsubmit=function(e){ e.preventDefault(); };
-  host.appendChild(form);
-  renderWarn();
+  var w0=warnProfile(p); warn.textContent = w0?("\u26a0 "+w0):"";
+  return form;
 }
 function renderWarn(){
   var p = store.profiles.filter(function(x){ return x.id===store.editId; })[0];
@@ -689,7 +699,7 @@ function renderCond(){
     grid.appendChild(wrap);
   });
 }
-function render(){ renderList(); renderEditor(); }
+function render(){ renderList(); }
 
 var lastShotF=null;
 function refreshShot(){ if(lastShotF) showShot(lastShotF); }
