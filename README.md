@@ -93,7 +93,9 @@ Open **https://gyrovague.github.io/nitro-profiles/** on your phone — that's th
    you want it baked into the onboard solution). A **Fetch weather** button fills
    temperature, pressure and humidity (plus your latitude) from your phone's location via
    a free weather service (Open-Meteo); wind is deliberately left to you, since an auto
-   speed with no matching direction would skew every row. Wind direction follows the
+   speed with no matching direction would skew every row. A read-only **density altitude**
+   (feet) is shown below the inputs — the single air-density figure shooters use to log and
+   reuse dope across conditions. Wind direction follows the
    Nitro's own
    *clock-dial* convention (12 o'clock is the way you're pointing — so 0° = headwind,
    90° = wind from your right, 270° = from your left).
