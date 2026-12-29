@@ -1,7 +1,7 @@
 {
   "name": "Nitro Profiles",
   "short_name": "Nitro",
-  "description": "Set ballistic profiles on Bushnell Nitro / Bone Collector rangefinders.",
+  "description": "Set ballistic profiles on a Bushnell Nitro 1800 laser rangefinder.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
