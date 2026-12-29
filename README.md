@@ -13,6 +13,23 @@ there is no shared list for anything to scramble.
 > with hardware you own. Always verify firing solutions against another solver and
 > confirm on paper or steel before trusting them in the field.
 
+## Screenshots
+
+*Current as of 2026-12-29.*
+
+<table>
+<tr>
+<td align="center"><img src="screenshots/main_screen.png" width="240"><br><sub>Main screen — connect, profiles, reorder &amp; active</sub></td>
+<td align="center"><img src="screenshots/main_screen_ranged.png" width="240"><br><sub>Live firing solution after a range</sub></td>
+<td align="center"><img src="screenshots/profile_edit.png" width="240"><br><sub>Editing a profile</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="screenshots/range_card.png" width="240"><br><sub>Range card — solver vs. device + custom distance</sub></td>
+<td align="center"><img src="screenshots/conditions_edit.png" width="240"><br><sub>Conditions (latitude obscured)</sub></td>
+<td align="center"><img src="screenshots/settings.png" width="240"><br><sub>Settings</sub></td>
+</tr>
+</table>
+
 ## Compatibility
 
 Built and tested against the author's **Bushnell Nitro 1800 Laser Rangefinder** (6x24mm,
@@ -124,7 +141,10 @@ most reliable option.
    it matches the active profile) with *our* solution beside the *device's* own — a
    quick side-by-side check — and a **custom distance** box for any range you type in.
    It's an independent G1/G7 point-mass estimate (humid-air density and speed of sound
-   taken from Conditions); treat it as a cross-check, not gospel — verify on steel.
+   taken from Conditions). In testing, its elevation **and** wind holds matched the
+   Bushnell Nitro 1800's own on-board solution exactly out to ~400 m (the furthest ranged
+   so far) — but none of it has been verified on steel at distance, so treat it as a
+   cross-check, not gospel.
 7. **Settings** — pick the velocity (fps / m/s) and energy (ft·lb / joules) readout
    units used by both the range panel and the range card; the range card's **hold**
    (MIL / MOA) and **drop** (auto / cm / mm / in) units; and the units you *enter*
