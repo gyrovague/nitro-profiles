@@ -117,13 +117,21 @@ most reliable option.
    under the active profile's name.
 5. **Conditions** — the atmospherics sent with every profile (set wind to 0 unless
    you want it baked into the onboard solution).
-6. **Settings** — pick the range panel's readout units (velocity fps / m/s, energy
-   ft·lb / joules) and the units you *enter* profile values in (weight gr/g;
-   diameter, length and sight height in/mm; muzzle velocity fps / m/s). Profiles are
-   always stored in the device's native units, so changing display units never alters
-   what the rangefinder receives. Zero range keeps its own m/yd selector in the
-   editor. *Forget paired device(s)* also lives here.
-7. **Pairing** — only needed the first time you use a device (or after a factory
+6. **Range card** — a modelled trajectory table for the active profile, from half its
+   zero distance out to 5× zero: drop, come-up hold (MIL/MOA), time of flight, velocity
+   and energy per row. It also shows a row for your **last lasered range** (only while
+   it matches the active profile) with *our* solution beside the *device's* own — a
+   quick side-by-side check — and a **custom distance** box for any range you type in.
+   It's an independent G1/G7 point-mass estimate (humid-air density and speed of sound
+   taken from Conditions); treat it as a cross-check, not gospel — verify on steel.
+7. **Settings** — pick the velocity (fps / m/s) and energy (ft·lb / joules) readout
+   units used by both the range panel and the range card; the range card's **hold**
+   (MIL / MOA) and **drop** (auto / cm / mm / in) units; and the units you *enter*
+   profile values in (weight gr/g; diameter, length and sight height in/mm; muzzle
+   velocity fps / m/s). Profiles are always stored in the device's native units, so
+   changing display units never alters what the rangefinder receives. Zero range keeps
+   its own m/yd selector in the editor. *Forget paired device(s)* also lives here.
+8. **Pairing** — only needed the first time you use a device (or after a factory
    reset): the rangefinder shows a short PIN and the app asks you to type it in, to
    confirm the device is in your hands. Paired devices are remembered, so it won't ask
    again; **Pair…** stays available as a manual re-pair.
@@ -158,15 +166,18 @@ unlock-code algorithm, and every command and field map — see **[PROTOCOL.md](P
 
 ## Status / roadmap
 
-**Now:** independent profile list with editable fields and metric/imperial input; a
-single *active* profile that syncs on connect and re-syncs after edits; auto-reconnect
-to a known device; first-time PIN pairing with remembered devices; a live range panel
-showing the device's firing solution; configurable readout units. The rangefinder does
-its own onboard solution from what you send.
+**Now:** independent profile list with editable fields and metric/imperial input;
+reorderable profiles; a single *active* profile that syncs on connect and re-syncs
+after edits; auto-reconnect to a known device; first-time PIN pairing with remembered
+devices; a live range panel showing the device's firing solution; configurable readout
+units; and a **range card** — an independent G1/G7 point-mass solver tabulating drop,
+MIL/MOA hold, time of flight, velocity and energy for the active profile, with rows for
+the last lasered range (side-by-side with the device's own solution) and any custom
+distance. The rangefinder also does its own onboard solution from what you send.
 
 **Later ideas:** full iOS install (depends on Web Bluetooth reaching Safari; for now
-iOS runs in Bluefy); an in-app solver and range cards;
-support for more AB Ultralite Bushnell devices.
+iOS runs in Bluefy); wind and spin drift in the range card; support for more AB
+Ultralite Bushnell devices.
 
 A companion command-line tool (`nitro_sync.py`, Python + [bleak]) does the same from
 a desktop and is handy for testing.
