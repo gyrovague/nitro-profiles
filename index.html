@@ -494,7 +494,7 @@ var UCONV = {
 };
 function uFmt(v,pr){ if(!isFinite(v)) return ""; var s=v.toFixed(pr); return s.indexOf(".")>=0 ? s.replace(/0+$/,"").replace(/\.$/,"") : s; }
 function uUnit(key){ var u=UCONV[key]; return (store.inputUnits[key]||u.base); }
-function uDisp(key,canon){ var u=UCONV[key], alt=uUnit(key)===u.alt; return uFmt(alt?canon*u.f:canon, alt?u.pa:u.pb); }
+function uDisp(key,canon){ if(canon===""||canon==null) return ""; var u=UCONV[key], alt=uUnit(key)===u.alt; return uFmt(alt?canon*u.f:canon, alt?u.pa:u.pb); }
 function uStore(key,disp){ var u=UCONV[key]; return uUnit(key)===u.alt ? disp/u.f : disp; }
 // Conditions unit conversions (canonical: tempC °C, presshPa hPa, windMps m/s).
 var CCONV = {
@@ -511,10 +511,20 @@ var COND = [
   ["windMps","Wind (m/s)"],["windDir","Wind dir (°)"],
   ["humidity","Humidity (%)"],["latitude","Latitude (°)"]
 ];
+function profileInvalidFields(p){
+  var bad=[];
+  if(!p || !String(p.label||"").trim()) bad.push("name");
+  [["bc","BC"],["weight","weight"],["diameter","diameter"],["mv","muzzle velocity"],["zero","zero range"],["twist","twist"],["length","length"]].forEach(function(f){
+    if(!(parseFloat(p[f[0]])>0)) bad.push(f[1]);
+  });
+  var sv=parseFloat(p.sight); if(isNaN(sv)||sv<0) bad.push("sight height");
+  return bad;
+}
+function profileValid(p){ return profileInvalidFields(p).length===0; }
 function blankProfile(){
-  return {id:Date.now()+"", label:"New profile", drag:"G1", bc:0.5, weight:140,
-    diameter:0.277, length:1.2, mv:2600, zero:100, zeroUnit:"m", sight:1.75,
-    twist:10, twistDir:"right", mvTemp:[]};
+  return {id:Date.now()+"", label:"", drag:"G1", bc:"", weight:"",
+    diameter:"", length:"", mv:"", zero:"", zeroUnit:"m", sight:"",
+    twist:"", twistDir:"right", mvTemp:[]};
 }
 var store = {
   profiles: load("nitro_profiles", [blankProfile()]),
@@ -568,7 +578,7 @@ function updateCardSummary(p){
   var card=$("plist").querySelector('.card[data-pid="'+p.id+'"]');
   if(!card) return;
   var isActive = p.id===(activeProfile()?activeProfile().id:null);
-  var nm=card.querySelector(".nm"); nm.textContent=p.label;
+  var nm=card.querySelector(".nm"); nm.textContent=(p.label||"").trim()||"Untitled";
   if(isActive) nm.insertAdjacentHTML("beforeend", ' <span class="badge">active</span>');
   var spec=card.querySelector(".spec"); if(spec) spec.textContent=specLine(p);
 }
@@ -591,7 +601,7 @@ function renderList(){
                   : '<button class="sm good" data-a="use">Set active</button>')+
         '<button class="sm" data-a="edit">Edit</button>'+
       '</div>';
-    var nm=card.querySelector(".nm"); nm.textContent = p.label;
+    var nm=card.querySelector(".nm"); nm.textContent = (p.label||"").trim()||"Untitled";
     if (isActive) nm.insertAdjacentHTML("beforeend", ' <span class="badge">active</span>');
     card.querySelector(".spec").textContent = specLine(p);
     var useBtn=card.querySelector('[data-a=use]');
@@ -673,8 +683,9 @@ function buildEditor(p){
     }
     ctl.oninput=function(){
       if (type==="num"){
-        var raw=parseFloat(ctl.value||"0"); if(isNaN(raw)) raw=0;
-        p[key] = UCONV[key] ? uStore(key,raw) : raw;
+        var str=(ctl.value||"").trim();
+        if(str===""){ p[key]=""; }
+        else { var raw=parseFloat(str); if(isNaN(raw)) raw=0; p[key]=UCONV[key]?uStore(key,raw):raw; }
       } else { p[key]=ctl.value; }
       renderWarn(); updateCardSummary(p); save(); maybeResync(p); if(p.id===store.activeId) renderRangeCard();
     };
@@ -691,7 +702,7 @@ function buildEditor(p){
     '<button type="button" class="ghost" data-a="dup">Duplicate</button>'+
     '<button type="button" class="primary" data-a="done">Done</button>';
   act.querySelector('[data-a=del]').onclick=function(){ deleteProfile(p); };
-  act.querySelector('[data-a=done]').onclick=function(){ var ed=store.profiles.filter(function(x){ return x.id===store.editId; })[0]; store.editId=null; render(); restorePreEditScroll(); if(ed) maybeResync(ed); };
+  act.querySelector('[data-a=done]').onclick=function(){ var ed=store.profiles.filter(function(x){ return x.id===store.editId; })[0]; if(ed){ var bad=profileInvalidFields(ed); if(bad.length){ toast("Fill in: "+bad.join(", "),"bad"); return; } } store.editId=null; render(); restorePreEditScroll(); if(ed) maybeResync(ed); };
   act.querySelector('[data-a=dup]').onclick=function(){
     var copy=JSON.parse(JSON.stringify(p)); copy.id=Date.now()+""; copy.label=p.label+" copy";
     store.profiles.push(copy); store.editId=copy.id; ensureActive(); save(); render();
@@ -824,7 +835,7 @@ function renderRangeCard(){
     var lm=(+lastShotF[0])*0.9144, ldisp=(traj.distUnit==="yd")?(+lastShotF[0]):lm;
     h+='<tr class="rc-seprow"><td colspan="7">lasered \u00b7 '+Math.round(ldisp)+' '+traj.distUnit+'</td></tr>';
     var os=traj.sample([lm])[0];
-    if(os){ var oc=rcCells(os,U); h+='<tr class="rc-ours"><td>ours</td><td>'+oc[0]+'</td><td>'+oc[1]+'</td><td>'+oc[2]+'</td><td>'+oc[3]+'</td><td>'+oc[4]+'</td><td>'+oc[5]+'</td></tr>'; }
+    if(os){ var oc=rcCells(os,U); h+='<tr class="rc-ours"><td>this app</td><td>'+oc[0]+'</td><td>'+oc[1]+'</td><td>'+oc[2]+'</td><td>'+oc[3]+'</td><td>'+oc[4]+'</td><td>'+oc[5]+'</td></tr>'; }
     var dvU=lastShotF[1]==="2"?"moa":"mil",
         dH=rcHoldToU(-parseFloat(lastShotF[2]), dvU, U.holdU),
         dW=rcHoldToU(-parseFloat(lastShotF[3]), dvU, U.holdU),
@@ -980,6 +991,7 @@ function ensureActive(){
 var resyncTimer=null, resyncing=false;
 function maybeResync(p){
   if (!(p && p.id===store.activeId && link.gatt && link.gatt.connected)) return;
+  if (!profileValid(p)) return;                      // never push an incomplete profile
   clearTimeout(resyncTimer);
   resyncTimer=setTimeout(function(){
     if (resyncing){ maybeResync(p); return; }         // a send is in flight -- retry shortly
@@ -1007,6 +1019,7 @@ function activateProfile(p){
 async function sendActive(){
   var p = activeProfile();
   if (!p){ link.startKeepalive(); return; }
+  if (!profileValid(p)){ link.startKeepalive(); toast("Active profile is incomplete \u2014 not sent","bad"); return; }
   var w = warnProfile(p);
   if (w && !confirm("Heads up: "+w+"\n\nSend anyway?")){ link.startKeepalive(); return; }
   try{
