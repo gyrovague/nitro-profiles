@@ -1083,8 +1083,9 @@ function onCopyLog(){
 };
 function onClearLog(){ $("log").textContent=""; logT0=Date.now(); }
 function exportData(){
-  var data={ app:"nitro-profiles", version:1, exported:new Date().toISOString(),
-    profiles:store.profiles, cond:store.cond, units:store.units, inputUnits:store.inputUnits };
+  var data={ app:"nitro-profiles", version:2, exported:new Date().toISOString(),
+    profiles:store.profiles, cond:store.cond, units:store.units, inputUnits:store.inputUnits,
+    condUnits:store.condUnits, idleMin:store.idleMin, rcCustom:store.rcCustom };
   var blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   var url=URL.createObjectURL(blob), a=document.createElement("a");
   a.href=url; a.download="nitro-profiles-"+new Date().toISOString().slice(0,10)+".json";
@@ -1108,7 +1109,10 @@ function importData(file){
     if (data.cond) store.cond=data.cond;
     if (data.units) store.units=data.units;
     if (data.inputUnits) store.inputUnits=data.inputUnits;
-    ensureActive(); save(); initSettings(); render();
+    if (data.condUnits) store.condUnits=data.condUnits;
+    if (data.idleMin!=null) store.idleMin=data.idleMin;
+    if (data.rcCustom!=null) store.rcCustom=data.rcCustom;
+    ensureActive(); save(); initSettings(); renderCond(); render();
     toast("Imported "+incoming.length+" profile"+(incoming.length===1?"":"s"),"good");
   };
   r.readAsText(file);
