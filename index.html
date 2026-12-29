@@ -240,7 +240,7 @@
       <div class="settings">
         <label>Temperature<select id="setTemp"><option value="C">°C</option><option value="F">°F</option></select></label>
         <label>Pressure<select id="setPress"><option value="hPa">hPa</option><option value="inHg">inHg</option></select></label>
-        <label>Wind speed<select id="setWind"><option value="mps">m/s</option><option value="mph">mph</option></select></label>
+        <label>Wind speed<select id="setWind"><option value="mps">m/s</option><option value="kmh">km/h</option><option value="mph">mph</option><option value="kts">kts</option></select></label>
       </div>
       <div class="setrow"><button id="btnExport" class="sm ghost">Export profiles</button><button id="btnImport" class="sm ghost">Import profiles</button><input id="importFile" type="file" accept="application/json,.json" style="display:none"></div>
       <div class="setrow"><button id="btnForget" class="sm ghost">Forget saved device(s)</button></div>
@@ -502,6 +502,7 @@ var CCONV = {
   presshPa: {k:"pressure", name:"Pressure",    baseU:"hPa", altU:"inHg", alt:"inHg", pb:0, pa:2, to:function(h){return h/33.8638867;}, from:function(v){return v*33.8638867;}},
   windMps:  {k:"wind",     name:"Wind",        baseU:"m/s", altU:"mph",  alt:"mph",  pb:1, pa:1, to:function(m){return m/0.44704;},    from:function(v){return v*0.44704;}}
 };
+var WINDU = { mps:{u:"m/s",f:1,p:1}, kmh:{u:"km/h",f:0.2777778,p:1}, mph:{u:"mph",f:0.44704,p:1}, kts:{u:"kts",f:0.5144444,p:1} };
 function cIsAlt(cc){ return store.condUnits[cc.k]===cc.alt; }
 // Azimuth is intentionally NOT exposed: it only feeds Coriolis, which is negligible at
 // this device's ~800 yd envelope, and it's a per-shot direction, not a standing
@@ -653,7 +654,8 @@ function buildMvTempSection(p){
 }
 function deleteProfile(p){
   if (!p) return;
-  if (!confirm("Delete \""+p.label+"\"?")) return;
+  var nm=String(p.label||"").trim();
+  if (nm && !confirm("Delete \""+nm+"\"?")) return;   // unnamed/just-added profile: discard silently
   var delActive = (activeProfile() && activeProfile().id===p.id);   // was this the one on the device?
   store.profiles = store.profiles.filter(function(x){ return x.id!==p.id; });
   if (store.editId===p.id) store.editId=null;
@@ -823,32 +825,34 @@ function renderRangeCard(){
   var traj=ap?solveTrajectory(ap,store.cond):null;
   if(!traj){ host.innerHTML='<div class="empty">Set a valid zero, muzzle velocity and BC on the active profile to see a range card.</div>'; return; }
   var U=rcUnits(traj.distUnit), dash="\u2013";
+  var showWind=parseFloat(store.cond.windMps)>0, ncol=showWind?7:6;
+  function wc(v){ return showWind?('<td>'+v+'</td>'):''; }
   var h='<div class="rc-head">'+rcEsc(ap.label)+' \u00b7 '+ap.drag+' \u00b7 zero '+rcEsc(ap.zero+ap.zeroUnit)+'</div>';
-  h+='<div class="rc-scroll"><table class="rcard"><thead><tr><th>Dist<br><span>'+traj.distUnit+'</span></th><th>Drop<br><span>'+U.dropU+'</span></th><th>Hold<br><span>'+U.holdLab+'</span></th><th>Wind<br><span>'+U.holdLab+'</span></th><th>TOF<br><span>s</span></th><th>Vel<br><span>'+U.velLab+'</span></th><th>E<br><span>'+U.enLab+'</span></th></tr></thead><tbody>';
+  h+='<div class="rc-scroll"><table class="rcard"><thead><tr><th>Dist<br><span>'+traj.distUnit+'</span></th><th>Drop<br><span>'+U.dropU+'</span></th><th>Hold<br><span>'+U.holdLab+'</span></th>'+(showWind?'<th>Wind<br><span>'+U.holdLab+'</span></th>':'')+'<th>TOF<br><span>s</span></th><th>Vel<br><span>'+U.velLab+'</span></th><th>E<br><span>'+U.enLab+'</span></th></tr></thead><tbody>';
   var stdM=[]; for(var k=1;k<=10;k++) stdM.push(traj.zeroM/2*k);
   traj.sample(stdM).forEach(function(r){
     var c=rcCells(r,U);
-    h+='<tr><td>'+Math.round(r.dist)+'</td><td>'+c[0]+'</td><td>'+c[1]+'</td><td>'+c[2]+'</td><td>'+c[3]+'</td><td>'+c[4]+'</td><td>'+c[5]+'</td></tr>';
+    h+='<tr><td>'+Math.round(r.dist)+'</td><td>'+c[0]+'</td><td>'+c[1]+'</td>'+wc(c[2])+'<td>'+c[3]+'</td><td>'+c[4]+'</td><td>'+c[5]+'</td></tr>';
   });
   h+='</tbody><tbody class="rc-sp">';
   if(rcLaserValid()){
     var lm=(+lastShotF[0])*0.9144, ldisp=(traj.distUnit==="yd")?(+lastShotF[0]):lm;
-    h+='<tr class="rc-seprow"><td colspan="7">lasered \u00b7 '+Math.round(ldisp)+' '+traj.distUnit+'</td></tr>';
+    h+='<tr class="rc-seprow"><td colspan="'+ncol+'">lasered \u00b7 '+Math.round(ldisp)+' '+traj.distUnit+'</td></tr>';
     var os=traj.sample([lm])[0];
-    if(os){ var oc=rcCells(os,U); h+='<tr class="rc-ours"><td>this app</td><td>'+oc[0]+'</td><td>'+oc[1]+'</td><td>'+oc[2]+'</td><td>'+oc[3]+'</td><td>'+oc[4]+'</td><td>'+oc[5]+'</td></tr>'; }
+    if(os){ var oc=rcCells(os,U); h+='<tr class="rc-ours"><td>this app</td><td>'+oc[0]+'</td><td>'+oc[1]+'</td>'+wc(oc[2])+'<td>'+oc[3]+'</td><td>'+oc[4]+'</td><td>'+oc[5]+'</td></tr>'; }
     var dvU=lastShotF[1]==="2"?"moa":"mil",
         dH=rcHoldToU(-parseFloat(lastShotF[2]), dvU, U.holdU),
         dW=rcHoldToU(-parseFloat(lastShotF[3]), dvU, U.holdU),
         dT=parseFloat(lastShotF[4]), dV=parseFloat(lastShotF[6]), dE=parseFloat(lastShotF[5]);
     h+='<tr class="rc-dev"><td>device</td><td>'+dash+'</td>'+
        '<td>'+(isFinite(dH)?dH.toFixed(1):dash)+'</td>'+
-       '<td>'+(isFinite(dW)?dW.toFixed(1):dash)+'</td>'+
+       wc(isFinite(dW)?dW.toFixed(1):dash)+
        '<td>'+(isFinite(dT)?dT.toFixed(2):dash)+'</td>'+
        '<td>'+(isFinite(dV)?rcVel(dV,U):dash)+'</td>'+
        '<td>'+(isFinite(dE)?rcEn(dE,U):dash)+'</td></tr>';
   }
-  h+='<tr class="rc-seprow"><td colspan="7">custom distance</td></tr>';
-  h+='<tr class="rc-cust"><td><input id="rcCustom" inputmode="decimal" placeholder="'+traj.distUnit+'"></td><td id="rcCd">'+dash+'</td><td id="rcCh">'+dash+'</td><td id="rcCw">'+dash+'</td><td id="rcCt">'+dash+'</td><td id="rcCv">'+dash+'</td><td id="rcCe">'+dash+'</td></tr>';
+  h+='<tr class="rc-seprow"><td colspan="'+ncol+'">custom distance</td></tr>';
+  h+='<tr class="rc-cust"><td><input id="rcCustom" inputmode="decimal" placeholder="'+traj.distUnit+'"></td><td id="rcCd">'+dash+'</td><td id="rcCh">'+dash+'</td>'+(showWind?'<td id="rcCw">'+dash+'</td>':'')+'<td id="rcCt">'+dash+'</td><td id="rcCv">'+dash+'</td><td id="rcCe">'+dash+'</td></tr>';
   h+='</tbody></table></div>';
   host.innerHTML=h;
   var ci=$("rcCustom");
@@ -865,11 +869,20 @@ function updateCustomRow(){
   var m=(traj.distUnit==="yd")?val*0.9144:val, s=traj.sample([m])[0];
   if(!s){ clear(); return; }
   var c=rcCells(s, rcUnits(traj.distUnit));
-  $("rcCd").textContent=c[0]; $("rcCh").textContent=c[1]; $("rcCw").textContent=c[2]; $("rcCt").textContent=c[3]; $("rcCv").textContent=c[4]; $("rcCe").textContent=c[5];
+  [["rcCd",0],["rcCh",1],["rcCw",2],["rcCt",3],["rcCv",4],["rcCe",5]].forEach(function(m){ var el=$(m[0]); if(el) el.textContent=c[m[1]]; });
 }
 function renderCond(){
   var grid=$("condGrid"); grid.innerHTML="";
   COND.forEach(function(f){
+    if(f[0]==="windMps"){
+      var wu=WINDU[store.condUnits.wind]||WINDU.mps;
+      var ww=document.createElement("label"); ww.className="f";
+      var wi=document.createElement("input"); wi.inputMode="decimal";
+      wi.value=uFmt(store.cond.windMps/wu.f, wu.p);
+      wi.oninput=function(){ var v=parseFloat(wi.value); if(isNaN(v)) v=0; store.cond.windMps=v*wu.f; save(); renderRangeCard(); };
+      ww.appendChild(document.createTextNode("Wind ("+wu.u+")")); ww.appendChild(wi);
+      grid.appendChild(ww); return;
+    }
     var cc=CCONV[f[0]], alt=cc&&cIsAlt(cc);
     var wrap=document.createElement("label"); wrap.className="f";
     var ctl=document.createElement("input"); ctl.inputMode="decimal";
@@ -1029,8 +1042,7 @@ async function sendActive(){
   }catch(e){ log("! send: "+e.message); toast("Send failed: "+e.message,"bad"); }
 }
 function onAdd(){
-  var p=blankProfile(); store.profiles.push(p); store.editId=p.id; ensureActive(); save(); render();
-  window.scrollTo(0, document.body.scrollHeight);
+  var p=blankProfile(); store.profiles.push(p); store.editId=p.id; pendingEditorScroll=p.id; ensureActive(); save(); render();
 };
 
 function legacyCopy(txt){
