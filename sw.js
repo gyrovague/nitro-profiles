@@ -6,7 +6,7 @@
    Updates therefore propagate on their own whenever you're online — no
    cache-version bump and no clearing site data needed for content changes.
    CACHE is just the storage bucket (+ a lever to wipe everything if ever needed). */
-const CACHE = "nitro-v13";
+const CACHE = "nitro-v14";
 const ASSETS = [
   "./",
   "./index.html",
@@ -33,7 +33,7 @@ async function networkFirst(req) {
   const cache = await caches.open(CACHE);
   try {
     const res = await Promise.race([
-      fetch(req),
+      fetch(req, { cache: "no-store" }),          // bypass the browser HTTP cache so updates actually land
       new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 3000))
     ]);
     if (res && res.ok) cache.put(req, res.clone());
