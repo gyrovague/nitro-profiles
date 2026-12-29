@@ -66,7 +66,58 @@ Open **https://gyrovague.github.io/nitro-profiles/** on your phone — that's th
   support Web Bluetooth unless you add the **beacio** extension from the App Store —
   see [Offline use on iPhone](#offline-use-on-iphone-field-use)).
 
-Everything below is only if you want to run your own copy.
+*(To run it offline — e.g. in the field with no signal — see [Install / offline](#install--offline).)*
+
+## Using it
+
+1. Switch the rangefinder to **AbU** mode (Applied Ballistics Ultralite — the device's
+   mode that runs its on-board solver and enables the Bluetooth link) and press
+   **Fire** to wake it.
+2. Tap **Connect**. The app derives the unlock code from the device's name, unlocks,
+   and confirms by reading the device back. If you've connected this rangefinder
+   before, it reconnects automatically — no device picker.
+3. **Profiles** — Add / Edit / Duplicate / Delete, each stored independently in the
+   browser. Tap **Set active** to make a profile the one loaded on the rangefinder;
+   the active profile is highlighted and marked *active*. It is sent automatically on
+   connect, and — while connected — editing the active profile re-syncs it to the
+   device a moment after you stop typing. (Deleting the active or the last profile is
+   handled cleanly: the next profile takes over, and a brand-new first profile
+   becomes active automatically.)
+4. **Last laser range** — each time you press Fire, this panel shows the device's own
+   firing solution (range, elevation/windage hold, time of flight, velocity, energy)
+   under the active profile's name.
+5. **Conditions** — the atmospherics sent with every profile (set wind to 0 unless
+   you want it baked into the onboard solution). Wind direction follows the Nitro's own
+   *clock-dial* convention (12 o'clock is the way you're pointing — so 0° = headwind,
+   90° = wind from your right, 270° = from your left).
+6. **Range card** — a modelled trajectory table for the active profile, from half its
+   zero distance out to 5× zero: drop, come-up hold and wind drift (MIL/MOA), time of
+   flight, velocity and energy per row (wind drift uses the Conditions wind speed and
+   direction, lag-time model). It also shows a row for your **last lasered range** (only while
+   it matches the active profile) with *this app's* solution beside the *device's* own — a
+   quick side-by-side check — and a **custom distance** box for any range you type in.
+   It's an independent G1/G7 point-mass estimate (humid-air density and speed of sound
+   taken from Conditions). In testing, its elevation **and** wind holds matched the
+   Bushnell Nitro 1800's own on-board solution exactly out to ~400 m (the furthest ranged
+   so far) — but none of it has been verified on steel at distance, so treat it as a
+   cross-check, not gospel.
+7. **Settings** — pick the velocity (fps / m/s) and energy (ft·lb / joules) readout
+   units used by both the range panel and the range card; the range card's **hold**
+   (MIL / MOA) and **drop** (auto / cm / mm / in) units; and the units you *enter*
+   profile values in (weight gr/g; diameter, length and sight height in/mm; muzzle
+   velocity fps / m/s). Profiles are always stored in the device's native units, so
+   changing display units never alters what the rangefinder receives. Zero range keeps
+   its own m/yd selector in the editor. *Forget paired device(s)* also lives here.
+8. **Pairing** — only needed the first time you use a device (or after a factory
+   reset): the rangefinder shows a short PIN and the app asks you to type it in, to
+   confirm the device is in your hands. Paired devices are remembered, so it won't ask
+   again; **Pair…** stays available as a manual re-pair.
+
+Range and the MIL/MOA holds follow the rangefinder's own unit settings — the app
+reads them from the device and never overrides them.
+
+The rangefinder holds **one** profile at a time, so whatever is *active* is what it
+uses. Set the right one active before you shoot.
 
 ## Run your own copy
 
@@ -119,57 +170,6 @@ pass", so open the app online occasionally to keep it current; Safari's offline
 caching on iOS can also be flaky. For rock-solid offline field use, a cheap Android
 phone (where the app installs as a real offline PWA with native Web Bluetooth) is the
 most reliable option.
-
-## Using it
-
-1. Switch the rangefinder to **AbU** mode (Applied Ballistics Ultralite — the device's
-   mode that runs its on-board solver and enables the Bluetooth link) and press
-   **Fire** to wake it.
-2. Tap **Connect**. The app derives the unlock code from the device's name, unlocks,
-   and confirms by reading the device back. If you've connected this rangefinder
-   before, it reconnects automatically — no device picker.
-3. **Profiles** — Add / Edit / Duplicate / Delete, each stored independently in the
-   browser. Tap **Set active** to make a profile the one loaded on the rangefinder;
-   the active profile is highlighted and marked *active*. It is sent automatically on
-   connect, and — while connected — editing the active profile re-syncs it to the
-   device a moment after you stop typing. (Deleting the active or the last profile is
-   handled cleanly: the next profile takes over, and a brand-new first profile
-   becomes active automatically.)
-4. **Last laser range** — each time you press Fire, this panel shows the device's own
-   firing solution (range, elevation/windage hold, time of flight, velocity, energy)
-   under the active profile's name.
-5. **Conditions** — the atmospherics sent with every profile (set wind to 0 unless
-   you want it baked into the onboard solution). Wind direction follows the Nitro's own
-   *clock-dial* convention (12 o'clock is the way you're pointing — so 0° = headwind,
-   90° = wind from your right, 270° = from your left).
-6. **Range card** — a modelled trajectory table for the active profile, from half its
-   zero distance out to 5× zero: drop, come-up hold and wind drift (MIL/MOA), time of
-   flight, velocity and energy per row (wind drift uses the Conditions wind speed and
-   direction, lag-time model). It also shows a row for your **last lasered range** (only while
-   it matches the active profile) with *this app's* solution beside the *device's* own — a
-   quick side-by-side check — and a **custom distance** box for any range you type in.
-   It's an independent G1/G7 point-mass estimate (humid-air density and speed of sound
-   taken from Conditions). In testing, its elevation **and** wind holds matched the
-   Bushnell Nitro 1800's own on-board solution exactly out to ~400 m (the furthest ranged
-   so far) — but none of it has been verified on steel at distance, so treat it as a
-   cross-check, not gospel.
-7. **Settings** — pick the velocity (fps / m/s) and energy (ft·lb / joules) readout
-   units used by both the range panel and the range card; the range card's **hold**
-   (MIL / MOA) and **drop** (auto / cm / mm / in) units; and the units you *enter*
-   profile values in (weight gr/g; diameter, length and sight height in/mm; muzzle
-   velocity fps / m/s). Profiles are always stored in the device's native units, so
-   changing display units never alters what the rangefinder receives. Zero range keeps
-   its own m/yd selector in the editor. *Forget paired device(s)* also lives here.
-8. **Pairing** — only needed the first time you use a device (or after a factory
-   reset): the rangefinder shows a short PIN and the app asks you to type it in, to
-   confirm the device is in your hands. Paired devices are remembered, so it won't ask
-   again; **Pair…** stays available as a manual re-pair.
-
-Range and the MIL/MOA holds follow the rangefinder's own unit settings — the app
-reads them from the device and never overrides them.
-
-The rangefinder holds **one** profile at a time, so whatever is *active* is what it
-uses. Set the right one active before you shoot.
 
 ## How it works (for the curious)
 
