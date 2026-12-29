@@ -135,7 +135,7 @@
   .setrow{padding:2px 0 10px}
   .condtools{display:flex;align-items:center;gap:10px;margin:2px 0 10px;flex-wrap:wrap}
   .condtoolsnote{color:var(--dim);font-size:12px}
-  .condda{color:var(--dim);font-size:13px;margin:10px 2px 0}
+  .condda{grid-column:1/-1;color:var(--dim);font-size:13px;margin:2px 2px 0}
   .condda b{color:var(--fg);font-weight:600}
   .gpsbtn{flex:none;white-space:nowrap;padding:6px 12px}
   .setsub{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--dim);margin:8px 0 2px}
@@ -207,7 +207,6 @@
         <span class="condtoolsnote">Fetches temperature, pressure, humidity &amp; latitude automatically. Does NOT fetch wind speed and direction.</span>
       </div>
       <div class="grid" id="condGrid"></div>
-      <div class="condda" id="condDA"></div>
       <div class="hint">These are the atmospherics the rangefinder uses for its onboard
         solution. Set wind to 0 unless you want it baked in. Wind direction is where the
         wind blows <em>from</em>, relative to your shot: 0&deg; = headwind, 90&deg; = from
@@ -926,6 +925,7 @@ function renderCond(){
   var grid=$("condGrid"); grid.innerHTML="";
   COND.forEach(function(f){
     if(f[0]==="windMps"){
+      var daRow=document.createElement("div"); daRow.className="condda"; daRow.id="condDA"; grid.appendChild(daRow);  // density-altitude summary, above the manual wind inputs
       var wu=WINDU[store.condUnits.wind]||WINDU.mps;
       var ww=document.createElement("label"); ww.className="f";
       var wi=document.createElement("input"); wi.inputMode="decimal";
