@@ -101,6 +101,12 @@
   table.rcard tbody td{font-variant-numeric:tabular-nums}
   table.rcard tbody tr:nth-child(odd){background:rgba(255,255,255,.035)}
   .rc-head{color:var(--dim);font-size:12px;margin:2px 0 8px}
+  table.rcard tbody.rc-sp{border-top:2px solid var(--line)}
+  table.rcard .rc-seprow td{color:var(--dim);font-size:10px;letter-spacing:.4px;text-transform:uppercase;text-align:left;padding:8px 3px 2px}
+  table.rcard tr.rc-ours{background:rgba(96,165,250,.10)}
+  table.rcard tr.rc-dev{background:rgba(255,255,255,.03)}
+  table.rcard tr.rc-ours td:first-child,table.rcard tr.rc-dev td:first-child{color:var(--dim);font-size:11px}
+  table.rcard tr.rc-cust input{width:100%;min-width:0;font:inherit;font-size:16px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 6px;color:var(--ink);text-align:right}
   .warnline{color:var(--warn);font-size:12.5px;margin-top:8px}
   .shot-main{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   .shot-range{display:flex;align-items:baseline;gap:4px}
@@ -355,7 +361,7 @@ Link.prototype.onData = function(ev){
     var msg = line.slice(c);
     if (msg === ":A+") continue;                 // heartbeat
     if (msg.indexOf(":BS,")===0){ var bsp=msg.split(","); this.deviceBS=bsp.slice(1,bsp.length-1).join(","); }
-    if (msg.indexOf(":SL,")===0){ this.lastShotAt=Date.now(); var slp=msg.split(","); if(slp.length>=8) showShot(slp.slice(1,8)); }
+    if (msg.indexOf(":SL,")===0){ this.lastShotAt=Date.now(); var slp=msg.split(","); if(slp.length>=8){ showShot(slp.slice(1,8)); lastShotProfileId=store.activeId; renderRangeCard(); } }
     if (msg !== ":AK") log("< " + msg);          // acks are reported via sendAcked; skip the spam
     var kept = [];
     for (var w=0; w<this.waiters.length; w++){
@@ -515,7 +521,8 @@ var store = {
   units: load("nitro_units", {vel:"fps", energy:"ftlb"}),
   inputUnits: load("nitro_inunits", {weight:"gr",diameter:"in",length:"in",mv:"fps",sight:"in"}),
   condUnits: load("nitro_condunits", {temp:"C", pressure:"hPa", wind:"mps"}),
-  activeId: load("nitro_active", null), selId: null, editId: null
+  activeId: load("nitro_active", null), selId: null, editId: null,
+  rcCustom: load("nitro_rccustom","")
 };
 function load(key, dflt){ try{ return JSON.parse(localStorage.getItem(key)) || dflt; }catch(e){ return dflt; } }
 function save(){ try{
@@ -525,6 +532,7 @@ function save(){ try{
   localStorage.setItem("nitro_units", JSON.stringify(store.units));
   localStorage.setItem("nitro_inunits", JSON.stringify(store.inputUnits));
   localStorage.setItem("nitro_condunits", JSON.stringify(store.condUnits));
+  localStorage.setItem("nitro_rccustom", JSON.stringify(store.rcCustom));
 }catch(e){} }
 
 // ---------- UI ----------
@@ -753,20 +761,41 @@ function solveTrajectory(p,cond){
   while(fhi<0&&g<60){ hi+=0.05; fhi=yAtZero(hi); g++; }
   var theta=0;
   for(var it=0;it<50;it++){ theta=(lo+hi)/2; var fm=yAtZero(theta); if(Math.abs(fm)<5e-5) break; if(fm<0) lo=theta; else hi=theta; }
-  var dists=[],stepM=zeroM/2; for(var k=1;k<=10;k++) dists.push(stepM*k);
-  var o=run(theta,dists,maxM);
   var yd=(p.zeroUnit==="yd");
-  var rows=o.map(function(r){
+  function fmtRow(r){
     var holdRad=(-r.y)/r.dist;                       // drop over distance = angular come-up (rad)
     return { dist: yd? r.dist/0.9144 : r.dist,
              dropM: -r.y,                             // metres below LOS; unit applied at render
              holdMil: holdRad*1000, holdMoa: holdRad*3437.74677,
              tof: r.tof, vFps: r.vMps/0.3048,
              eFtlb: 0.5*massKg*r.vMps*r.vMps*0.73756215 };
-  });
-  return { rows:rows, distUnit: yd?"yd":"m" };
+  }
+  return {
+    distUnit: yd?"yd":"m", zeroM: zeroM,
+    sample: function(distsM){
+      var ds=distsM.slice().sort(function(a,b){ return a-b; });
+      return run(theta, ds, ds[ds.length-1]).map(fmtRow);
+    }
+  };
 }
 function rcEsc(s){ return String(s).replace(/[&<>]/g,function(c){ return c==="&"?"&amp;":(c==="<"?"&lt;":"&gt;"); }); }
+function rcUnits(distUnit){
+  var velMps=store.units.vel==="mps", enJ=store.units.energy==="J",
+      holdU=(store.units.hold==="moa")?"moa":"mil",
+      dropU=store.units.drop||"auto"; if(dropU==="auto") dropU=(distUnit==="yd")?"in":"cm";
+  return { velMps:velMps, enJ:enJ, holdU:holdU, dropU:dropU,
+           dropK:(dropU==="in")?39.3700787:(dropU==="mm")?1000:100,
+           velLab:velMps?"m/s":"fps", enLab:enJ?"J":"ft\u00b7lb", holdLab:holdU.toUpperCase() };
+}
+function rcVel(vFps,U){ return Math.round(U.velMps?vFps*0.3048:vFps); }
+function rcEn(eFtlb,U){ return Math.round(U.enJ?eFtlb*1.35582:eFtlb); }
+function rcHoldToU(v,fromU,toU){ return fromU===toU?v:(toU==="moa"?v*3.437746:v/3.437746); }
+function rcCells(r,U){
+  return [ (r.dropM*U.dropK).toFixed(1),
+           ((U.holdU==="moa")?r.holdMoa:r.holdMil).toFixed(1),
+           r.tof.toFixed(2), String(rcVel(r.vFps,U)), String(rcEn(r.eFtlb,U)) ];
+}
+function rcLaserValid(){ return !!(lastShotF && isFinite(+lastShotF[0]) && (+lastShotF[0])>0 && lastShotProfileId===store.activeId); }
 function renderRangeCard(){
   var sec=$("rangeSection"), box=$("rangeBox"), host=$("rangeHost");
   if(!sec||!box||!host) return;
@@ -774,21 +803,49 @@ function renderRangeCard(){
   sec.style.display="";
   if(!box.open) return;
   var ap=activeProfile();
-  var sol=ap?solveTrajectory(ap,store.cond):null;
-  if(!sol||!sol.rows.length){ host.innerHTML='<div class="empty">Set a valid zero, muzzle velocity and BC on the active profile to see a range card.</div>'; return; }
-  var velMps=store.units.vel==="mps", enJ=store.units.energy==="J",
-      velLab=velMps?"m/s":"fps", enLab=enJ?"J":"ft\u00b7lb",
-      holdU=(store.units.hold==="moa")?"moa":"mil", holdLab=holdU.toUpperCase(),
-      dropU=store.units.drop||"auto"; if(dropU==="auto") dropU=(sol.distUnit==="yd")?"in":"cm";
-  var dropK=(dropU==="in")?39.3700787:(dropU==="mm")?1000:100;
+  var traj=ap?solveTrajectory(ap,store.cond):null;
+  if(!traj){ host.innerHTML='<div class="empty">Set a valid zero, muzzle velocity and BC on the active profile to see a range card.</div>'; return; }
+  var U=rcUnits(traj.distUnit), dash="\u2013";
   var h='<div class="rc-head">'+rcEsc(ap.label)+' \u00b7 '+ap.drag+' \u00b7 zero '+rcEsc(ap.zero+ap.zeroUnit)+'</div>';
-  h+='<table class="rcard"><thead><tr><th>Dist<br><span>'+sol.distUnit+'</span></th><th>Drop<br><span>'+dropU+'</span></th><th>Hold<br><span>'+holdLab+'</span></th><th>TOF<br><span>s</span></th><th>Vel<br><span>'+velLab+'</span></th><th>E<br><span>'+enLab+'</span></th></tr></thead><tbody>';
-  sol.rows.forEach(function(r){
-    var v=velMps?r.vFps*0.3048:r.vFps, e=enJ?r.eFtlb*1.35582:r.eFtlb, hold=(holdU==="moa")?r.holdMoa:r.holdMil;
-    h+='<tr><td>'+Math.round(r.dist)+'</td><td>'+(r.dropM*dropK).toFixed(1)+'</td><td>'+hold.toFixed(1)+'</td><td>'+r.tof.toFixed(2)+'</td><td>'+Math.round(v)+'</td><td>'+Math.round(e)+'</td></tr>';
+  h+='<table class="rcard"><thead><tr><th>Dist<br><span>'+traj.distUnit+'</span></th><th>Drop<br><span>'+U.dropU+'</span></th><th>Hold<br><span>'+U.holdLab+'</span></th><th>TOF<br><span>s</span></th><th>Vel<br><span>'+U.velLab+'</span></th><th>E<br><span>'+U.enLab+'</span></th></tr></thead><tbody>';
+  var stdM=[]; for(var k=1;k<=10;k++) stdM.push(traj.zeroM/2*k);
+  traj.sample(stdM).forEach(function(r){
+    var c=rcCells(r,U);
+    h+='<tr><td>'+Math.round(r.dist)+'</td><td>'+c[0]+'</td><td>'+c[1]+'</td><td>'+c[2]+'</td><td>'+c[3]+'</td><td>'+c[4]+'</td></tr>';
   });
+  h+='</tbody><tbody class="rc-sp">';
+  if(rcLaserValid()){
+    var lm=(+lastShotF[0])*0.9144, ldisp=(traj.distUnit==="yd")?(+lastShotF[0]):lm;
+    h+='<tr class="rc-seprow"><td colspan="6">lasered \u00b7 '+Math.round(ldisp)+' '+traj.distUnit+'</td></tr>';
+    var os=traj.sample([lm])[0];
+    if(os){ var oc=rcCells(os,U); h+='<tr class="rc-ours"><td>ours</td><td>'+oc[0]+'</td><td>'+oc[1]+'</td><td>'+oc[2]+'</td><td>'+oc[3]+'</td><td>'+oc[4]+'</td></tr>'; }
+    var dH=rcHoldToU(-parseFloat(lastShotF[2]), lastShotF[1]==="2"?"moa":"mil", U.holdU),
+        dT=parseFloat(lastShotF[4]), dV=parseFloat(lastShotF[6]), dE=parseFloat(lastShotF[5]);
+    h+='<tr class="rc-dev"><td>device</td><td>'+dash+'</td>'+
+       '<td>'+(isFinite(dH)?dH.toFixed(1):dash)+'</td>'+
+       '<td>'+(isFinite(dT)?dT.toFixed(2):dash)+'</td>'+
+       '<td>'+(isFinite(dV)?rcVel(dV,U):dash)+'</td>'+
+       '<td>'+(isFinite(dE)?rcEn(dE,U):dash)+'</td></tr>';
+  }
+  h+='<tr class="rc-seprow"><td colspan="6">custom distance</td></tr>';
+  h+='<tr class="rc-cust"><td><input id="rcCustom" inputmode="decimal" placeholder="'+traj.distUnit+'"></td><td id="rcCd">'+dash+'</td><td id="rcCh">'+dash+'</td><td id="rcCt">'+dash+'</td><td id="rcCv">'+dash+'</td><td id="rcCe">'+dash+'</td></tr>';
   h+='</tbody></table>';
   host.innerHTML=h;
+  var ci=$("rcCustom");
+  if(ci){ ci.value=store.rcCustom||""; ci.oninput=function(){ store.rcCustom=ci.value; save(); updateCustomRow(); }; }
+  updateCustomRow();
+}
+function updateCustomRow(){
+  var cd=$("rcCd"); if(!cd) return;
+  var ids=["rcCd","rcCh","rcCt","rcCv","rcCe"], dash="\u2013";
+  function clear(){ for(var i=0;i<ids.length;i++){ var el=$(ids[i]); if(el) el.textContent=dash; } }
+  var ap=activeProfile(); if(!ap){ clear(); return; }
+  var val=parseFloat(store.rcCustom); if(!(val>0)){ clear(); return; }
+  var traj=solveTrajectory(ap,store.cond); if(!traj){ clear(); return; }
+  var m=(traj.distUnit==="yd")?val*0.9144:val, s=traj.sample([m])[0];
+  if(!s){ clear(); return; }
+  var c=rcCells(s, rcUnits(traj.distUnit));
+  $("rcCd").textContent=c[0]; $("rcCh").textContent=c[1]; $("rcCt").textContent=c[2]; $("rcCv").textContent=c[3]; $("rcCe").textContent=c[4];
 }
 function renderCond(){
   var grid=$("condGrid"); grid.innerHTML="";
@@ -815,7 +872,7 @@ function renderCond(){
 }
 function render(){ renderList(); renderRangeCard(); }
 
-var lastShotF=null;
+var lastShotF=null, lastShotProfileId=null;
 function refreshShot(){ if(lastShotF) showShot(lastShotF); }
 function showShot(f){
   lastShotF=f;
