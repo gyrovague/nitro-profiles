@@ -252,6 +252,7 @@
         <label>Temperature<select id="setTemp"><option value="C">°C</option><option value="F">°F</option></select></label>
         <label>Pressure<select id="setPress"><option value="hPa">hPa</option><option value="inHg">inHg</option></select></label>
         <label>Wind speed<select id="setWind"><option value="mps">m/s</option><option value="kmh">km/h</option><option value="mph">mph</option><option value="kts">kts</option></select></label>
+        <label>Density altitude<select id="setDA"><option value="ft">feet</option><option value="m">metres</option></select></label>
       </div>
       <div class="setsub">Connection</div>
       <div class="settings">
@@ -951,7 +952,9 @@ function renderCond(){
 function updateDA(){
   var da=$("condDA"); if(!da) return;
   var ft=densityAltitudeFt(store.cond);
-  da.innerHTML = (ft==null) ? "" : 'Density altitude \u2248 <b>'+(Math.round(ft/10)*10).toLocaleString("en-US")+' ft</b>';
+  if(ft==null){ da.innerHTML=""; return; }
+  var m=(store.condUnits.da==="m"), v=Math.round((m?ft*0.3048:ft)/10)*10, lab=m?"m":"ft";
+  da.innerHTML='Density altitude \u2248 <b>'+v.toLocaleString("en-US")+' '+lab+'</b>';
 }
 function render(){ renderList(); renderRangeCard(); }
 
@@ -1171,6 +1174,8 @@ function initSettings(){
     $(m[0]).value=store.condUnits[m[1]];
     $(m[0]).onchange=function(){ store.condUnits[m[1]]=$(m[0]).value; save(); renderCond(); };
   });
+  $("setDA").value=store.condUnits.da||"ft";
+  $("setDA").onchange=function(){ store.condUnits.da=$("setDA").value; save(); updateDA(); };
   $("btnForget").onclick=async function(){
     if (!confirm("Forget saved rangefinder(s)? The app will show the picker and ask to pair again on the next connect.")) return;
     pairedStore={}; seenDevices={}; try{ localStorage.removeItem("nitro_paired"); localStorage.removeItem("nitro_seen"); }catch(e){}
